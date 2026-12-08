@@ -18,7 +18,7 @@ Just copy `.claude/` into any project — or install globally — and get pre-co
 
 **Agents** — writers for those large, self-contained pieces (`python`, `typescript`, `swift`, `csharp`, `react`), plus `prompt-writer`. 6 per provider. PlantUML diagrams are handled by the `plantuml-diagramming` skill.
 
-**Skills** — coding standards (Python, TypeScript, React, Tailwind, shadcn/ui, Swift, C#, REST APIs), model-specific prompt engineering (Claude Opus 5.5 and Fable 5.2, GPT-6, Gemini 3), behavioral modes (`minimal-coding` for least-code solutions), `human-writing` for documents that people outside the project can follow, `ticket-writing` for issue-tracker tickets, `design` for work on a web interface (several versions of a UI piece behind a picker, model-based usability checks such as a cognitive walkthrough, motion, typography and hierarchy, and how the app feels on a phone), and `synthetic-user-research` (AI personas for early research signal). Applied automatically based on the file type you're editing or the task at hand. The exception is `staged-docs`, which runs only when you start it with a topic (`/staged-docs <topic>`, or `$staged-docs` in Codex): it builds a document with you piece by piece, in a mode you choose per piece (agent-drafted, step by step, or author-led), with review rounds you decide on a local page.
+**Skills** — coding standards (Python, TypeScript, React, Tailwind, shadcn/ui, Swift, C#, REST APIs), model-specific prompt engineering (Claude Opus 5.5 and Fable 5.2, GPT-6, Gemini 3), behavioral modes (`minimal-coding` for least-code solutions), `human-writing` for documents that people outside the project can follow, `ticket-writing` for issue-tracker tickets, `design` for work on a web interface (several versions of a UI piece behind a picker, model-based usability checks such as a cognitive walkthrough, motion, typography and hierarchy, and how the app feels on a phone), and `synthetic-user-research` (AI personas for early research signal). Applied automatically based on the file type you're editing or the task at hand. The exceptions are two skills that run only when you start them with a topic (`/<skill> <topic>`, or `$<skill>` in Codex). `staged-docs` builds a document with you piece by piece, in a mode you choose per piece (agent-drafted, step by step, or author-led), with review rounds you decide on a local page. `business-documentation` builds a Word and PDF walkthrough of a web app for business readers, one annotated screenshot per screen, with the same three modes per section; it needs Node.js, uv and LibreOffice, and its one-time setup is in its `SKILL.md`.
 
 **Security** — the `--personal` `settings.json` blocks agent reads of `.env`, `*.pem`, `*.key`, credentials, cloud configs, SSH keys, Terraform state, and databases. The default `settings.json` has an empty deny-list.
 
@@ -164,7 +164,7 @@ Confirm with `rtk verify` (prefix `CLAUDE_CONFIG_DIR=<dir>` for other config dir
   hooks/skill-guard.sh    # Loads coding skills before the first code edit (needs jq)
 .codex/
   agents/                 # Codex custom agent definitions (TOML)
-  skills/                 # Codex-only extras laid over .claude/skills (staged-docs/agents/openai.yaml)
+  skills/                 # Codex-only extras laid over .claude/skills (<skill>/agents/openai.yaml)
   config.toml             # Personal config (--personal)
   config.toml.default     # Minimal config
   config/azure/           # Azure OpenAI variants of both
