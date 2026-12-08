@@ -89,4 +89,13 @@ Translucent surfaces form a floating layer that gives structure without taking f
 
 ## Reviewing a screen
 
-Report one row per issue, with the location as `file:line`, what is there now, the change, and the rule above that it breaks. Order the rows by how much each one hides the screen's main purpose.
+Report one row per issue, with the location as `file:line`, what is there now, the change, and the rule it breaks. Group the rows by severity, and within a group order them by how much each one hides the screen's main purpose:
+
+- **Critical**: someone cannot complete a task, is shown false information, or cannot read or reach a main control. Every release blocker in `references/web-basics.md` is Critical.
+- **Noticeable**: a task takes longer or confuses people, or the screen plainly looks generated.
+- **Minor**: polish that affects no task. List the eight that matter most and say how many more there are, so that the long tail does not bury the findings above it.
+- **Ask first**: a change to the navigation, the brand, a payment or upgrade flow, or a frequently used control. Propose it and wait for the user.
+
+Each finding says what the code does now. Code alone cannot show how a screen looks, so a claim about appearance made from code is marked "not verified". A check that was not run is reported as not run, never as passed.
+
+End the report with two short lists: **Worth keeping**, what already works and has to survive the fixes, and **Not checked**, everything you could not verify, such as the running page, a real phone or performance. A healthy screen gets a short report that says so; a report does not invent findings to fill its sections. The severity levels adapt ideas from [unslop-anything](https://github.com/erkamyaman/unslop-anything) (MIT license).
