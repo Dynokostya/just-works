@@ -44,7 +44,7 @@ Add `@unknown default` when switching over enums from external modules, so the c
 
 ## Testing
 
-Use Swift Testing (`@Test`, `#expect`, `#require`, `@Suite`, `arguments:` for parameterized tests) for new tests; use XCTest for UI tests and projects standardized on it.
+Use Swift Testing (`@Test`, `#expect`, `#require`, `@Suite`, `arguments:` for parameterized tests) for new tests; use XCTest for UI tests and projects standardized on it. Rewrite or delete a test that would still pass if the code under test returned `nil` or an empty value, because it checks nothing.
 
 ## Concurrency migration (Swift 6)
 

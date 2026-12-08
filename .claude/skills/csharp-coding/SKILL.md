@@ -74,4 +74,4 @@ Use `ILogger<T>` with message templates and named placeholders, never string int
 
 ## Testing
 
-Match the project's test runner (xUnit, NUnit, MSTest) and mocking library. Mock external HTTP APIs, databases, and anything with side effects or cost; use real instances for pure logic and value objects. Test behavior (return values, observable side effects), not internals.
+Match the project's test runner (xUnit, NUnit, MSTest) and mocking library. Mock external HTTP APIs, databases, and anything with side effects or cost; use real instances for pure logic and value objects. Test behavior (return values, observable side effects), not internals. Rewrite or delete a test that would still pass if the code under test returned `default`, because it checks nothing.

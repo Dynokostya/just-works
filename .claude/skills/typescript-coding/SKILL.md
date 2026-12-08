@@ -67,4 +67,4 @@ Default to ESM (`"type": "module"`). Relative-import extensions depend on `modul
 
 ## Testing
 
-Use Vitest unless the project is standardized on Jest. Mock at boundaries (HTTP, database, clock) and test logic directly. Type mocks with `vi.fn<...>()` and `vi.mocked()` so they cannot drift from the real interface.
+Use Vitest unless the project is standardized on Jest. Mock at boundaries (HTTP, database, clock) and test logic directly. Type mocks with `vi.fn<...>()` and `vi.mocked()` so they cannot drift from the real interface. Rewrite or delete a test that would still pass if the code under test returned `undefined`, because it checks nothing.
