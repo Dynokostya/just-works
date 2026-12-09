@@ -1,79 +1,75 @@
 #!/bin/bash
+# Claude Code status line. Reads JSON on stdin. Needs jq.
+# Line 1: model | clock | context · cost | path git:(branch) ✗   (robbyrussell colours)
+# Line 2: 5h -> used% reset in … | 7d -> used% reset in …
 input=$(cat)
-MODEL=$(echo "$input" | jq -r '.model.display_name')
-DIR=$(echo "$input" | jq -r '.workspace.current_dir')
-COST=$(echo "$input" | jq -r '.cost.total_cost_usd // 0')
-PCT=$(echo "$input" | jq -r '.context_window.used_percentage // 0' | cut -d. -f1)
+j() { echo "$input" | jq -r "$1 // empty" 2>/dev/null; }
 
-GREEN='\033[32m'; YELLOW='\033[33m'; RED='\033[31m'; ORANGE='\033[38;5;172m'; BLUE='\033[34m'; RESET='\033[0m'
+RESET=$'\033[0m'; DIM=$'\033[2m'
+BGREEN=$'\033[1;32m'; BCYAN=$'\033[1;36m'; BBLUE=$'\033[1;34m'
+RED=$'\033[31m'; BRED=$'\033[1;31m'; YELLOW=$'\033[33m'; GREEN=$'\033[32m'
+SEP=" ${DIM}|${RESET} "
 
-# Pick bar color based on context usage
-if [ "$PCT" -ge 70 ]; then BAR_COLOR="$RED"
-elif [ "$PCT" -ge 50 ]; then BAR_COLOR="$YELLOW"
-else BAR_COLOR="$GREEN"; fi
+# Model name only, plus clock
+model=$(j '.model.display_name'); model="${model% (*context)}"
+line1="${BGREEN}${model}${RESET}${SEP}$(date +%H:%M)"
 
-BRANCH=""
-git --no-optional-locks rev-parse --git-dir > /dev/null 2>&1 && BRANCH="${BLUE}$(git --no-optional-locks branch --show-current 2>/dev/null)${RESET}"
+cost=$(j '.cost.total_cost_usd'); [ -n "$cost" ] && cost=$(env LC_ALL=C printf ' %s· $%.2f%s' "$DIM" "$cost" "$RESET")
 
-TIME=$(date +%H:%M)
-HOUR=$(date +%H | sed 's/^0//')
-# Time color: green 9-20, light blue 6-9, dark red 20-5
-if [ "$HOUR" -ge 9 ] && [ "$HOUR" -lt 20 ]; then TIME_COLOR='\033[38;5;71m'
-elif [ "$HOUR" -ge 6 ] && [ "$HOUR" -lt 9 ]; then TIME_COLOR='\033[38;5;117m'
-else TIME_COLOR='\033[38;5;124m'
+# Context: current window = last request's input incl. cache (total_input_tokens is the session sum)
+used=$(echo "$input" | jq -r '.context_window.current_usage | if . then (.input_tokens + .cache_creation_input_tokens + .cache_read_input_tokens) else empty end' 2>/dev/null)
+if [ -n "$used" ]; then
+  k=$((used / 1000))
+  # red from 150k, compact at 200k
+  if [ "$used" -ge 150000 ]; then line1="$line1$SEP${BRED}!! ctx ${k}k/200k${RESET}$cost"
+  elif [ "$used" -ge 100000 ]; then line1="$line1$SEP${YELLOW}ctx ${k}k/200k${RESET}$cost"
+  else line1="$line1${SEP}${GREEN}ctx ${k}k/200k${RESET}$cost"; fi
 fi
 
-COST_FMT=$(printf '$%.2f' "$COST")
-
-echo -e "${ORANGE}${MODEL}${RESET} | ${TIME_COLOR}${TIME}${RESET}"
-DIR_LINE="${DIR##*/}"
-[ -n "$BRANCH" ] && DIR_LINE="$DIR_LINE | ${BRANCH}"
-echo -e "$DIR_LINE"
-echo -e "${COST_FMT} | context: ${BAR_COLOR}${PCT}%${RESET}"
-
-# Rate limit windows (only present for Claude subscribers, after the first response)
-fmt_reset() {
-  local resets=${1%.*}
-  local now diff d h m
-  resets=${resets%Z}
-  case $resets in
-    *[!0-9]*) resets=$(date -j -u -f '%Y-%m-%dT%H:%M:%S' "$resets" +%s 2>/dev/null || date -u -d "$resets" +%s 2>/dev/null) || return 1 ;;
-  esac
-  [ -n "$resets" ] || return 1
-  now=$(date +%s)
-  diff=$(( resets - now ))
-  [ "$diff" -lt 0 ] && diff=0
-  d=$(( diff / 86400 )); h=$(( (diff % 86400) / 3600 )); m=$(( (diff % 3600) / 60 ))
-  if [ "$d" -gt 0 ]; then printf '%dd%dh' "$d" "$h"
-  elif [ "$h" -gt 0 ]; then printf '%dh%dm' "$h" "$m"
-  else printf '%dm' "$m"
+# Path and git, robbyrussell style
+dir=$(j '.workspace.current_dir'); [ -z "$dir" ] && dir=$(j '.cwd')
+if [ -n "$dir" ]; then
+  full="$dir"
+  case "$dir" in "$HOME"*) dir="~${dir#"$HOME"}";; esac
+  line1="$line1$SEP${BCYAN}${dir}${RESET}"
+  branch=$(git --no-optional-locks -C "$full" symbolic-ref --short HEAD 2>/dev/null \
+    || git --no-optional-locks -C "$full" rev-parse --short HEAD 2>/dev/null)
+  if [ -n "$branch" ]; then
+    line1="$line1 ${BBLUE}git:(${RED}${branch}${BBLUE})${RESET}"
+    [ -n "$(git --no-optional-locks -C "$full" status --porcelain 2>/dev/null | head -1)" ] \
+      && line1="$line1 ${YELLOW}✗${RESET}"
   fi
-}
+fi
 
+# Line 2: rate limits
 pct_color() {
-  if [ "$1" -ge 70 ]; then echo "$RED"
-  elif [ "$1" -ge 50 ]; then echo "$YELLOW"
-  else echo "$GREEN"
-  fi
+  if [ "$1" -ge 90 ]; then printf '%s' "$BRED"
+  elif [ "$1" -ge 70 ]; then printf '%s' "$YELLOW"
+  else printf '%s' "$GREEN"; fi
 }
+left() {
+  s=$(( $1 - $(date +%s) )); [ "$s" -lt 0 ] && s=0
+  d=$((s / 86400)); h=$((s % 86400 / 3600)); m=$((s % 3600 / 60))
+  if [ "$d" -gt 0 ]; then echo "${d}d ${h}h"
+  elif [ "$h" -gt 0 ]; then echo "${h}h ${m}m"
+  else echo "${m}m"; fi
+}
+limit() {
+  p=$(j ".rate_limits.$1.used_percentage"); r=$(j ".rate_limits.$1.resets_at")
+  [ -z "$p" ] && return
+  p=${p%.*}
+  out="$2 -> $(pct_color "$p")${p}%${RESET}"
+  [ -n "$r" ] && out="$out ${DIM}reset in $(left "${r%.*}")${RESET}"
+  printf '%s' "$out"
+}
+five=$(limit five_hour 5h); week=$(limit seven_day 7d)
+line2=""
+for part in "$five" "$week"; do
+  [ -z "$part" ] && continue
+  [ -n "$line2" ] && line2="$line2$SEP"
+  line2="$line2$part"
+done
 
-FIVE_PCT=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty')
-FIVE_RESETS=$(echo "$input" | jq -r '.rate_limits.five_hour.resets_at // empty')
-WEEK_PCT=$(echo "$input" | jq -r '.rate_limits.seven_day.used_percentage // empty')
-WEEK_RESETS=$(echo "$input" | jq -r '.rate_limits.seven_day.resets_at // empty')
-
-if [ -n "$FIVE_PCT" ]; then
-  FIVE_INT=$(printf '%.0f' "$FIVE_PCT")
-  FIVE_LINE="$(pct_color "$FIVE_INT")5h ${FIVE_INT}%${RESET}"
-  FIVE_IN=$(fmt_reset "$FIVE_RESETS")
-  [ -n "$FIVE_IN" ] && FIVE_LINE="$FIVE_LINE resets $FIVE_IN"
-  echo -e "$FIVE_LINE"
-fi
-
-if [ -n "$WEEK_PCT" ]; then
-  WEEK_INT=$(printf '%.0f' "$WEEK_PCT")
-  WEEK_LINE="$(pct_color "$WEEK_INT")7d ${WEEK_INT}%${RESET}"
-  WEEK_IN=$(fmt_reset "$WEEK_RESETS")
-  [ -n "$WEEK_IN" ] && WEEK_LINE="$WEEK_LINE resets $WEEK_IN"
-  echo -e "$WEEK_LINE"
-fi
+printf '%s' "$line1"
+[ -n "$line2" ] && printf '\n%s' "$line2"
+exit 0

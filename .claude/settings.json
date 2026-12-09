@@ -87,6 +87,7 @@
   "awaySummaryEnabled": false,
   "idleCompaction": false,
   "env": {
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000",
     "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
     "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1",
     "DISABLE_ERROR_REPORTING": "1",
