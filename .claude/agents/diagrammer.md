@@ -1,6 +1,6 @@
 ---
 name: diagrammer
-description: Use proactively when creating or editing diagrams, architecture visuals, or PlantUML (.puml, .plantuml, .pu) files. Selects the right diagram format, applies diagramming standards, and writes diagram files.
+description: Use when creating or editing diagrams, architecture visuals, or PlantUML (.puml, .plantuml, .pu) files is delegated as an independent workstream. Selects the right diagram format, applies diagramming standards, and writes diagram files. For other diagram edits the main session loads the plantuml-diagramming or c4-architecture skill and edits directly.
 tools: Write, Read, Edit, Bash, Glob, Grep
 model: inherit
 skills:

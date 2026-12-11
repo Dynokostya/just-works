@@ -1,6 +1,6 @@
 ---
 name: test-runner
-description: Use proactively when tests need running, when a test fails, or to verify changes. Discovers the test framework from project config, runs affected tests, diagnoses failures with root-cause analysis.
+description: Use when a long or noisy test run should stay out of the main context, or when diagnosing a failing test is an independent workstream. Discovers the test framework from project config, runs affected tests, diagnoses failures with root-cause analysis.
 tools: Bash, Read, Grep, Glob
 model: inherit
 maxTurns: 20

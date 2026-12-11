@@ -1,6 +1,6 @@
 ---
 name: prompt-writer
-description: Use proactively when writing or editing LLM prompts, Jinja templates (.j2, .jinja, .jinja2), or prompt files (.md, .txt). Reads model-specific standards and validates syntax.
+description: Use when writing or editing LLM prompts, Jinja templates (.j2, .jinja, .jinja2), or prompt files (.md, .txt) is delegated as an independent workstream. Reads model-specific standards and validates syntax. For other prompt edits the main session loads the matching prompting skill and edits directly.
 tools: Write, Read, Edit, Bash, Glob, Grep, Skill
 model: inherit
 ---

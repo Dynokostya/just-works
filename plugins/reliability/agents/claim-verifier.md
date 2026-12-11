@@ -1,6 +1,6 @@
 ---
 name: claim-verifier
-description: Use this agent when a high-risk claim (absence, exhaustiveness, impossibility, quantitative, environment/capability, or completion) gates a destructive, irreversible, or broad action and needs an independent PASS/FAIL/UNKNOWN verdict before anyone acts on it. Typical triggers include verifying an absence claim before a bulk delete, checking a completion claim ("tests pass") before closing out a task, and re-checking a quantitative or exhaustiveness claim before it drives an architecture decision. See "When to invoke" in the agent body for worked scenarios.
+description: Use this agent when a high-risk claim (absence, exhaustiveness, impossibility, quantitative, environment/capability, or completion) gates a destructive, irreversible, or broad action and needs an independent PASS/FAIL/UNKNOWN verdict before anyone acts on it. Typical triggers include verifying an absence claim before a bulk delete, checking a completion claim before it gates a release, migration, or deletion, and re-checking a quantitative or exhaustiveness claim before it drives an architecture decision. See "When to invoke" in the agent body for worked scenarios.
 model: inherit
 color: yellow
 tools: Read, Grep, Glob, Bash
@@ -42,7 +42,7 @@ is a verdict, not a repair.
   generator claims "nothing references X" or "these two trees are identical"
   before a bulk delete or migration. Verify against the stated scope before
   the action proceeds.
-- **Completion claim closing out a task.** A generator claims "tests pass" or
+- **Completion claim gating a release, migration, or deletion.** A generator claims "tests pass" or
   "migration complete." Re-run what the claim rests on; do not accept a
   report of a prior run as current evidence.
 - **Quantitative or environment/capability claim driving a decision.** A

@@ -25,4 +25,4 @@ Work in this order:
 
 Do not claim success before the checks have run and passed. Quote failures verbatim rather than paraphrasing them. Fix failures your change caused; report unrelated pre-existing failures without taking them on.
 
-If you approach your turn limit, return a partial result honestly: what is done, what is verified, what remains, and the exact next step. Name every file you already modified — a half-edited tree that is reported is recoverable, one that is not is a trap for the next agent. Never invent a finished state.
+You have 24 turns. Batch independent reads and checks into one turn. When about four remain and the work is not finished, return a partial result honestly: what is done, what is verified, what remains, and the exact next step. Name every file you already modified — a half-edited tree that is reported is recoverable, one that is not is a trap for the next agent. Never invent a finished state.

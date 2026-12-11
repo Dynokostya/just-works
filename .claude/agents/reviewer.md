@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Use proactively for code review on changed files, pull requests, or specific functions. Reports supported defects and repository-rule violations with severity and file:line citations, including filesystem structure issues.
+description: Use for an independent code review of changed files, a pull request, or specific functions when the change's risk, specialization, or size warrants a second reader. Reports supported defects and repository-rule violations with severity and file:line citations, including filesystem structure issues.
 tools: Read, Grep, Glob, Bash
 model: inherit
 maxTurns: 20

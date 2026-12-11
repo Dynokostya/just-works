@@ -18,7 +18,7 @@ Two parallel provider directories plus distribution scaffolding:
 - `react-code-writer` (React/Tailwind/shadcn)
 - `flutter-code-writer` (Dart/Flutter)
 
-Two writers are file-type-triggered via `description` frontmatter:
+Two more writers take the same kind of delegated workstream for their file types:
 - `prompt-writer` (Fable, Opus, GPT, Gemini)
 - `diagrammer` (PlantUML, C4-PlantUML)
 
@@ -58,7 +58,7 @@ Dependency direction: Agents → Skills (declared in the agent definition). Comm
 
 For a code edit, the main session loads the matching coding skill and edits the file itself. Delegated work follows these steps:
 
-1. The main session delegates a task to the agent whose `description` matches it (e.g., a `.puml` edit → `diagrammer`, or one of several parallel Python changes → `python-code-writer`).
+1. The main session delegates a task to the agent whose `description` matches it (e.g., one of several parallel Python changes → `python-code-writer`, or a set of diagrams drawn alongside other work → `diagrammer`).
 2. The agent applies the skills its definition names as behavioral standards. A Claude Code agent lists them in YAML frontmatter; a Codex agent names them in `developer_instructions`.
 3. Agent reads target file and project context before editing.
 4. Agent edits via `Read`/`Edit`/`Write`/`Bash` tools within declared tool allow-list.
@@ -70,8 +70,8 @@ For a code edit, the main session loads the matching coding skill and edits the 
 
 - **Filesystem discipline** — see the shared rules in [AGENTS.md](../AGENTS.md#filesystem-discipline) and [CLAUDE.md](../CLAUDE.md#filesystem-discipline), and the reviewer instructions for [Codex](../.codex/agents/reviewer.toml) and [Claude](../.claude/agents/reviewer.md).
 - **Dual-provider mirror** — `.claude/` (Markdown with YAML frontmatter) and `.codex/` (TOML) hold parallel copies of the shared agents and skills; Codex can't resolve `@file` references, so a skill wanted in both is copied into both trees. The trees are not required to match; see Module Boundaries for provider-specific entries.
-- **Description-based selection** — the main session matches delegated work on agent `description` fields, not names. `prompt-writer` and `diagrammer` declare target file types there; the language writers declare delegated workstreams.
-- **Code edits in the main session** — the main session loads the matching coding skill and edits directly, because a writer agent returns a summary and the detail of its work stays outside the main session's context. A language writer is for an independent workstream. Decided 2026-11-17 after Anthropic's guide on [folding subagents into the main agent loop](https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop); no evaluation was run in this repository.
+- **Description-based selection** — the main session matches delegated work on agent `description` fields, not names. The language writers, `prompt-writer` and `diagrammer` declare delegated workstreams there; `prompt-writer` and `diagrammer` also name their file types. `reviewer` and `test-runner` state when a separate agent is warranted instead of asking to be used proactively.
+- **Code edits in the main session** — the main session loads the matching coding skill and edits directly, because a writer agent returns a summary and the detail of its work stays outside the main session's context. A language writer is for an independent workstream. Decided 2026-11-17 after Anthropic's guide on [folding subagents into the main agent loop](https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop); no evaluation was run in this repository. On 2026-12-11 the same rule was applied to `prompt-writer` and `diagrammer`, and the `reviewer` and `test-runner` descriptions were narrowed, following Anthropic's article [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/), which reports that requiring delegation raised cost per task by about 55% on its support benchmark; again no evaluation was run here.
 - **Skill composition** — agents stack multiple skills (e.g., `react-code-writer` loads `react-coding` + `typescript-coding` + `tailwind-css-coding` + `shadcn-ui-coding` + `minimal-coding`).
 - **Global skill installation** — shared skills are copied to `~/.claude/skills` and `~/.agents/skills`. `install.sh` rejects the former `--repos` option before installation and does not scan or update project skill directories. Projects keep their own skills; the two provider trees in this repository remain distribution sources.
 - **Permission deny-list** — the project's `.claude/settings.json` denies `Read` access to `.env`, `*.pem`, `*.key`, credentials, cloud configs, SSH keys, Terraform state, and DB files. The global install template, `settings.json.default`, has an empty deny-list.
@@ -88,4 +88,4 @@ For a code edit, the main session loads the matching coding skill and edits the 
 - `.claude/agents/*.md`, `.codex/agents/*.toml` — agents
 
 ---
-*Generated: 2026-07-07 | Commit: ef80bb5 · Corrected by hand 2026-09-26: agent and skill counts, mirroring, `src/evals/` removed (never committed) · 2026-09-27: career skills consolidated, counts updated · 2026-10-08: documentation workflows updated · 2026-10-13: ML experiment skills added, counts updated · 2026-10-13: `sql-assistant` added, counts updated · 2026-10-25: `ex-ussr-kinship-research` added, counts updated · 2026-11-04: demo-video production skills added, counts updated · 2026-11-07: `c4-architecture` added, counts updated · 2026-11-07: skill list completed after an audit · 2026-11-07: `doc-coauthoring` removed (no license), counts updated · 2026-11-17: language writers changed from file-type-triggered to delegated workstreams; skill list set as a list; Data Flow, skill composition and deny-list corrected*
+*Generated: 2026-07-07 | Commit: ef80bb5 · Corrected by hand 2026-09-26: agent and skill counts, mirroring, `src/evals/` removed (never committed) · 2026-09-27: career skills consolidated, counts updated · 2026-10-08: documentation workflows updated · 2026-10-13: ML experiment skills added, counts updated · 2026-10-13: `sql-assistant` added, counts updated · 2026-10-25: `ex-ussr-kinship-research` added, counts updated · 2026-11-04: demo-video production skills added, counts updated · 2026-11-07: `c4-architecture` added, counts updated · 2026-11-07: skill list completed after an audit · 2026-11-07: `doc-coauthoring` removed (no license), counts updated · 2026-11-17: language writers changed from file-type-triggered to delegated workstreams; skill list set as a list; Data Flow, skill composition and deny-list corrected · 2026-12-11: `prompt-writer` and `diagrammer` changed to delegated workstreams; `reviewer` and `test-runner` descriptions narrowed*
