@@ -54,7 +54,8 @@ def main() -> int:
     project = os.environ.get("CLAUDE_PROJECT_DIR") or cwd
     decision, reason, layer = engine.decide_bash(command, cwd, project)
     observe.record("PreToolUse:Bash", payload, project, decision=decision,
-                   layer=layer, policy=policy_mod.load(project).state)
+                   layer=layer, policy=policy_mod.load(project).state,
+                   reason=reason if decision == "deny" else None)
     emit(decision, reason, layer)
     return 0
 
