@@ -176,7 +176,9 @@ databases.
 ### Operational limits
 
 Commit `d92d6fe` (2026-09-22) set `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` and
-`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=2` in `.claude/settings.json`. These are the tracked project
+`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=2` in `.claude/settings.json`. On 2026-12-11 the concurrency
+value was raised to `5`, after two sessions in this repository (2026-11-11 and 2026-11-26) had 15
+subagent launches refused with `Concurrent subagent limit reached`. These are the tracked project
 values, not a measurement of a running session — Claude Code merges several settings scopes and
 the inherited environment. The global install template, `settings.json.default`, sets neither cap.
 The 2026-09-22 review recorded documented defaults of depth 3 and concurrency 20.
