@@ -26,7 +26,7 @@ Just copy `.claude/` into any project — or install globally — and get pre-co
 
 ## Installation
 
-Installs agents, skills, and settings globally to `~/.claude/` and `~/.codex/` (Codex skills go to `~/.agents/skills/`). The status line script (`statusline-command.sh`) and the skill-guard hook (`hooks/skill-guard.sh`) need [`jq`](https://jqlang.org/); without it, the hook lets every write through.
+Installs agents and settings globally to `~/.claude/` and `~/.codex/`. Skills install once to `~/.agents/skills/` and symlink into `~/.claude/skills/` (unless `--skip-skills-codex` is passed, which installs copies directly into `~/.claude/skills/`). The status line script (`statusline-command.sh`) and the skill-guard hook (`hooks/skill-guard.sh`) need [`jq`](https://jqlang.org/); without it, the hook lets every write through.
 
 The installer only touches what this repo ships. It replaces each agent, skill and output style one by one, so other skills and agents already in those folders stay as they are. Before it replaces or removes anything it backs it up to `~/just-works-backups/<timestamp>/`, unless you answer `n` at the prompt or pass `--no-backup`. Each install writes a `.just-works-manifest` file in `~/.claude/`, `~/.codex/` and `~/.agents/` listing what it installed. On the next run, entries that a newer version no longer ships (renamed or deleted skills, for example) are removed from that list. Your own files are never in it.
 
@@ -184,7 +184,7 @@ bmad-workflows.md         # Guide to the BMad Method skills, which install separ
 
 Add project-specific agents in `.claude/agents/` or `.codex/agents/`. Override skill defaults in your own `CLAUDE.md` or `AGENTS.md`. Extend the deny-list in `.claude/settings.json`.
 
-If you fork this: write each skill once in `.claude/skills/`. The installers copy that folder to `~/.agents/skills/` for Codex and add any files from `.codex/skills/` on top, so put Codex-only files there under the same skill name. Codex doesn't support `@file` references, so keep each skill self-contained. Keep instructions model-agnostic.
+If you fork this: write each skill once in `.claude/skills/`. The installers stage that folder with any files from `.codex/skills/` on top into `~/.agents/skills/` and symlink each skill into `~/.claude/skills/`, so put Codex-only files there under the same skill name. Codex doesn't support `@file` references, so keep each skill self-contained. Keep instructions model-agnostic.
 
 ## License
 

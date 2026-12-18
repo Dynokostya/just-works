@@ -50,7 +50,7 @@ Options:
   --skip-statusline  Skip installing statusline-command.sh
   --skip-skills-claude  Skip installing Claude Code skills
   --skip-skills-codex   Skip installing Codex skills
-  --claude-only   Install only Claude Code files (~/.claude/)
+  --claude-only   Install only Claude Code files (~/.claude/, plus shared skills in ~/.agents/)
   --codex-only    Install only Codex files (~/.codex/, ~/.agents/)
   --dry-run       Show what would be installed without making changes
   --no-backup     Skip backup prompt, disable backups (for CI/non-interactive)
@@ -61,9 +61,12 @@ Environment:
   CODEX_HOME         Codex home to install into (default ~/.codex)
 
 What gets installed:
+  ~/.agents/
+    skills/       Coding and prompting standards (canonical shared skills hub)
+
   ~/.claude/
     agents/       Agent definitions (python-code-writer, prompt-writer, ...)
-    skills/       Coding and prompting standards
+    skills/       Symlinks to ~/.agents/skills/ (or copies if --skip-skills-codex)
     output-styles/  Selectable output styles (compressed, ...)
     settings.json             Permission and hook configuration
     CLAUDE.md                 Global behavioral instructions
@@ -75,9 +78,6 @@ What gets installed:
     config.toml   Codex CLI configuration (--azure for Azure OpenAI)
     hooks.json    Lifecycle hooks (notification)
     AGENTS.md     Global behavioral instructions
-
-  ~/.agents/
-    skills/       Coding and prompting standards (Codex discovery path)
 
 Agents, skills and output styles are installed one entry at
 a time. Other files in those directories are never touched. Each home keeps a
@@ -171,6 +171,66 @@ install_entry() {
     rm -rf "$dest"
     cp -R "$src" "$dest"
     [[ -d "$dest" ]] && clean_junk "$dest"
+    return 0
+}
+
+# Resolve an existing or not-yet-created directory path without GNU realpath.
+resolve_dir_path() {
+    local p="$1" suffix="" parent
+    while [[ ! -d "$p" ]]; do
+        parent="$(dirname "$p")"
+        [[ "$parent" == "$p" ]] && break
+        suffix="/$(basename "$p")${suffix}"
+        p="$parent"
+    done
+    if [[ -d "$p" ]]; then
+        p="$(cd "$p" && pwd -P)"
+    fi
+    printf '%s\n' "${p%/}${suffix}"
+}
+
+# Compute a relative path from directory $1 to target path $2.
+relative_path() {
+    local from to common up="" rel
+    from="$(resolve_dir_path "$1")"
+    to="$(resolve_dir_path "$(dirname "$2")")/$(basename "$2")"
+    common="$from"
+    while [[ "$common" != "/" && "${to#"$common"/}" == "$to" ]]; do
+        common="$(dirname "$common")"
+        up="../${up}"
+    done
+    if [[ "$common" == "/" ]]; then
+        rel="${to#/}"
+    else
+        rel="${to#"$common"/}"
+    fi
+    printf '%s\n' "${up}${rel}"
+}
+
+# Symlink one entry from target -> dest. Preserves an existing identical symlink
+# without backing it up or recreating it; replaces copies or stale links cleanly.
+link_entry() {
+    local target="$1" dest="$2" destdir link_target
+    destdir="$(dirname "$dest")"
+    if [[ "$(resolve_dir_path "$destdir")" == "$(resolve_dir_path "$(dirname "$target")")" ]]; then
+        return 0
+    fi
+    link_target="$(relative_path "$destdir" "$target")"
+    if [[ -L "$dest" && "$(readlink "$dest")" == "$link_target" ]]; then
+        return 0
+    fi
+    if $DRY_RUN; then
+        if [[ -e "$dest" || -L "$dest" ]]; then
+            backup_target_if_enabled "$dest"
+            warn "Would replace with symlink: $dest -> $link_target"
+        fi
+        return 0
+    fi
+    backup_target_if_enabled "$dest"
+    mkdir -p "$destdir"
+    # rm -rf on a symlink removes the link, not the directory it points to
+    rm -rf "$dest"
+    ln -s "$link_target" "$dest"
     return 0
 }
 
@@ -302,6 +362,31 @@ sync_scope() {
     fi
 }
 
+# sync_scope_links <scope> <src-dir> <target-dir> [label]: symlink every entry
+# of src-dir from <target-dir>/<name> into <home>/<scope>/<name> and prune stale ones.
+sync_scope_links() {
+    local scope="$1" src="$2" target_dir="$3" label="${4:-$1}" shipped name count=0 destdir
+    if [[ ! -d "$src" ]]; then
+        warn "Source not found, skipping: $src"
+        return
+    fi
+    shipped="$(list_entries "$src")"
+    prune_stale "$scope" "$shipped"
+    DONE_SCOPES="${DONE_SCOPES} ${scope} "
+    destdir="${CUR_HOME}/${scope}"
+    while IFS= read -r name; do
+        [[ -n "$name" ]] || continue
+        link_entry "${target_dir}/${name}" "${destdir}/${name}"
+        manifest_add "${scope}/${name}"
+        count=$((count + 1))
+    done <<< "$shipped"
+    if $DRY_RUN; then
+        info "Would link: ${count} ${label} entries -> ${destdir}/ (via ${target_dir}/)"
+    else
+        info "Linked: ${count} ${label} entries -> ${destdir}/ (via ${target_dir}/)"
+    fi
+}
+
 # retire_scope <scope>: remove every entry of a scope that just-works no longer ships at all
 retire_scope() {
     prune_stale "$1" ""
@@ -333,10 +418,11 @@ manifest_end() {
     mv "$tmp" "$CUR_MANIFEST"
 }
 
-# Codex skills = the Claude skills plus Codex-only extras from .codex/skills
+# Shared skills = Claude skills plus Codex-only overlays from .codex/skills
+# (agents/openai.yaml is ignored by Claude Code and Antigravity).
 STAGE_DIR=""
 trap 'if [[ -n "$STAGE_DIR" ]]; then rm -rf "$STAGE_DIR"; fi' EXIT
-stage_codex_skills() {
+stage_skills() {
     STAGE_DIR="$(mktemp -d)"
     [[ -d "${SCRIPT_DIR}/.claude/skills" ]] && cp -R "${SCRIPT_DIR}/.claude/skills/." "$STAGE_DIR/"
     [[ -d "${SCRIPT_DIR}/.codex/skills" ]] && cp -R "${SCRIPT_DIR}/.codex/skills/." "$STAGE_DIR/"
@@ -365,13 +451,39 @@ migrate_rtk_hook() {
     rm -f "$tmp"
 }
 
+WANT_CLAUDE_SKILLS=false
+! $CODEX_ONLY && ! $SKIP_SKILLS_CLAUDE && WANT_CLAUDE_SKILLS=true
+WANT_CODEX_SKILLS=false
+! $CLAUDE_ONLY && ! $SKIP_SKILLS_CODEX && WANT_CODEX_SKILLS=true
+
+# Install skills once into ~/.agents/skills/ and symlink them into ~/.claude/skills/,
+# unless the user explicitly passed --skip-skills-codex (avoiding ~/.agents/skills/).
+USE_AGENTS_HUB=false
+if $WANT_CODEX_SKILLS || ( $WANT_CLAUDE_SKILLS && ! $SKIP_SKILLS_CODEX ); then
+    USE_AGENTS_HUB=true
+fi
+
+# --- Shared skills (~/.agents/skills/) ---
+if $USE_AGENTS_HUB; then
+    echo -e "${BOLD}Skills${NC}"
+    stage_skills
+    manifest_begin "$AGENTS_HOME" agents
+    sync_scope "skills" "$STAGE_DIR" "skill"
+    manifest_end
+    echo ""
+fi
+
 # --- Claude Code ---
 if ! $CODEX_ONLY; then
     echo -e "${BOLD}Claude Code${NC}"
     manifest_begin "$CLAUDE_HOME" claude
     sync_scope "agents" "${SCRIPT_DIR}/.claude/agents" "agent"
     if ! $SKIP_SKILLS_CLAUDE; then
-        sync_scope "skills" "${SCRIPT_DIR}/.claude/skills" "skill"
+        if $USE_AGENTS_HUB; then
+            sync_scope_links "skills" "$STAGE_DIR" "${AGENTS_HOME}/skills" "skill"
+        else
+            sync_scope "skills" "${SCRIPT_DIR}/.claude/skills" "skill"
+        fi
     else
         info "Skipping Claude skills (--skip-skills-claude)"
     fi
@@ -410,12 +522,7 @@ if ! $CLAUDE_ONLY; then
     retire_scope "prompts"
     manifest_end
 
-    if ! $SKIP_SKILLS_CODEX; then
-        stage_codex_skills
-        manifest_begin "$AGENTS_HOME" agents
-        sync_scope "skills" "$STAGE_DIR" "skill"
-        manifest_end
-    else
+    if $SKIP_SKILLS_CODEX; then
         info "Skipping Codex skills (--skip-skills-codex)"
     fi
 
@@ -450,11 +557,13 @@ else
     if $DO_BACKUP; then
         echo "  Backups:     ${BACKUP_DIR}/"
     fi
+    if $USE_AGENTS_HUB; then
+        echo "  Skills:      ${AGENTS_HOME}/skills/"
+    fi
     if ! $CODEX_ONLY; then
         echo "  Claude Code: ${CLAUDE_HOME}/"
     fi
     if ! $CLAUDE_ONLY; then
         echo "  Codex:       ${CODEX_HOME}/"
-        echo "  Skills:      ${AGENTS_HOME}/skills/"
     fi
 fi

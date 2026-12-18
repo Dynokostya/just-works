@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-import { readFileSync, writeFileSync, existsSync, lstatSync, mkdirSync, cpSync, copyFileSync, rmSync, readdirSync, mkdtempSync, renameSync } from 'node:fs';
-import { join, dirname, relative, resolve } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, lstatSync, mkdirSync, cpSync, copyFileSync, rmSync, readdirSync, mkdtempSync, renameSync, symlinkSync, readlinkSync, realpathSync } from 'node:fs';
+import { join, dirname, basename, relative, resolve } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -40,7 +40,7 @@ Options:
   --skip-statusline     Skip installing statusline-command.sh
   --skip-skills-claude  Skip installing Claude Code skills
   --skip-skills-codex   Skip installing Codex skills
-  --claude-only      Install only Claude Code files (~/.claude/)
+  --claude-only      Install only Claude Code files (~/.claude/, plus shared skills in ~/.agents/)
   --codex-only       Install only Codex files (~/.codex/, ~/.agents/)
   --dry-run          Show what would be installed without making changes
   --no-backup        Skip backup prompt, disable backups (for CI/non-interactive)
@@ -52,9 +52,12 @@ Environment:
   CODEX_HOME         Codex home to install into (default ~/.codex)
 
 What gets installed:
+  ~/.agents/
+    skills/       Coding and prompting standards (canonical shared skills hub)
+
   ~/.claude/
     agents/       Agent definitions (python-code-writer, prompt-writer, ...)
-    skills/       Coding and prompting standards
+    skills/       Symlinks to ~/.agents/skills/ (or copies if --skip-skills-codex)
     output-styles/  Selectable output styles (compressed, ...)
     settings.json             Permission and hook configuration
     CLAUDE.md                 Global behavioral instructions
@@ -66,9 +69,6 @@ What gets installed:
     config.toml   Codex CLI configuration (--azure for Azure OpenAI)
     hooks.json    Lifecycle hooks (notification)
     AGENTS.md     Global behavioral instructions
-
-  ~/.agents/
-    skills/       Coding and prompting standards (Codex discovery path)
 
 Agents, skills and output styles are installed one entry at
 a time. Other files in those directories are never touched. Each home keeps a
@@ -188,6 +188,60 @@ function installEntry(src, dest, opts) {
   cpSync(src, dest, { recursive: true, filter: copyFilter });
 }
 
+// Resolve an existing or not-yet-created directory path so relative symlinks
+// stay valid even during --dry-run or when parent dirs are themselves symlinks.
+function resolveDirPath(dirPath) {
+  let cur = resolve(dirPath);
+  const parts = [];
+  while (!existsSync(cur)) {
+    const parent = dirname(cur);
+    if (parent === cur) break;
+    parts.unshift(basename(cur));
+    cur = parent;
+  }
+  const base = existsSync(cur) ? realpathSync(cur) : cur;
+  return parts.length ? join(base, ...parts) : base;
+}
+
+// Symlink one entry from target -> dest. Preserves an existing identical symlink
+// without backing it up or recreating it; falls back to copying if symlinks fail.
+function linkEntry(target, dest, fallbackSrc, opts) {
+  const destDir = dirname(dest);
+  const resolvedDestDir = resolveDirPath(destDir);
+  const resolvedTargetDir = resolveDirPath(dirname(target));
+  if (resolvedDestDir === resolvedTargetDir) return;
+
+  const isWin = process.platform === 'win32';
+  const resolvedTarget = join(resolvedTargetDir, basename(target));
+  const linkTarget = isWin ? resolvedTarget : relative(resolvedDestDir, resolvedTarget);
+
+  if (exists(dest) && lstatSync(dest).isSymbolicLink()) {
+    const current = readlinkSync(dest);
+    const same = isWin
+      ? resolve(destDir, current).replace(/[\\/]+$/, '') === resolvedTarget.replace(/[\\/]+$/, '')
+      : current === linkTarget;
+    if (same) return;
+  }
+
+  if (opts.dryRun) {
+    if (exists(dest)) {
+      backupIfEnabled(dest, opts);
+      warn(`Would replace with symlink: ${dest} -> ${linkTarget}`);
+    }
+    return;
+  }
+
+  backupIfEnabled(dest, opts);
+  mkdirSync(destDir, { recursive: true });
+  rmSync(dest, { recursive: true, force: true });
+  try {
+    symlinkSync(linkTarget, dest, isWin ? 'junction' : 'dir');
+  } catch (err) {
+    warn(`Could not symlink ${dest} -> ${linkTarget} (${err.message}); copying instead`);
+    cpSync(fallbackSrc, dest, { recursive: true, filter: copyFilter });
+  }
+}
+
 function installFile(srcFile, destFile, label, opts) {
   if (!existsSync(srcFile)) {
     warn(`Source not found, skipping: ${srcFile}`);
@@ -281,6 +335,24 @@ class Manifest {
     info(`${this.opts.dryRun ? 'Would install' : 'Installed'}: ${shipped.length} ${label} entries -> ${destDir}/`);
   }
 
+  // Symlink every entry of srcDir from <targetDir>/<name> into <home>/<scope>/<name>
+  // and prune entries no longer shipped.
+  syncScopeLinks(scope, srcDir, targetDir, label) {
+    if (!existsSync(srcDir)) {
+      warn(`Source not found, skipping: ${srcDir}`);
+      return;
+    }
+    const shipped = listEntries(srcDir);
+    this.prune(scope, shipped);
+    this.doneScopes.add(scope);
+    const destDir = join(this.home, scope);
+    for (const name of shipped) {
+      linkEntry(join(targetDir, name), join(destDir, name), join(srcDir, name), this.opts);
+      this.added.add(`${scope}/${name}`);
+    }
+    info(`${this.opts.dryRun ? 'Would link' : 'Linked'}: ${shipped.length} ${label} entries -> ${destDir}/ (via ${targetDir}/)`);
+  }
+
   // Remove every entry of a scope that just-works no longer ships at all.
   retireScope(scope) {
     this.prune(scope, []);
@@ -304,8 +376,9 @@ class Manifest {
   }
 }
 
-// Codex skills = the Claude skills plus Codex-only extras from .codex/skills.
-function stageCodexSkills() {
+// Shared skills = Claude skills plus Codex-only overlays from .codex/skills
+// (agents/openai.yaml is ignored by Claude Code and Antigravity).
+function stageSkills() {
   const stage = mkdtempSync(join(tmpdir(), 'just-works-skills-'));
   for (const dir of [join(PACKAGE_ROOT, '.claude', 'skills'), join(PACKAGE_ROOT, '.codex', 'skills')]) {
     if (existsSync(dir)) cpSync(dir, stage, { recursive: true, force: true, filter: copyFilter });
@@ -370,80 +443,95 @@ async function main() {
 
   const opts = { backupDir: BACKUP_DIR, doBackup, dryRun: flags.dryRun };
 
-  // --- Claude Code ---
-  if (!flags.codexOnly) {
-    console.log(`${BOLD}Claude Code${NC}`);
-    const claude = new Manifest(CLAUDE_HOME, 'claude', opts);
-    claude.syncScope('agents', join(PACKAGE_ROOT, '.claude', 'agents'), 'agent');
-    if (!flags.skipSkillsClaude) {
-      claude.syncScope('skills', join(PACKAGE_ROOT, '.claude', 'skills'), 'skill');
-    } else {
-      info('Skipping Claude skills (--skip-skills-claude)');
-    }
-    claude.retireScope('commands');
-    claude.syncScope('output-styles', join(PACKAGE_ROOT, '.claude', 'output-styles'), 'output style');
+  const wantClaudeSkills = !flags.codexOnly && !flags.skipSkillsClaude;
+  const wantCodexSkills  = !flags.claudeOnly && !flags.skipSkillsCodex;
+  // Install skills once into ~/.agents/skills/ and symlink them into ~/.claude/skills/,
+  // unless the user explicitly passed --skip-skills-codex (avoiding ~/.agents/skills/).
+  const useAgentsHub = wantCodexSkills || (wantClaudeSkills && !flags.skipSkillsCodex);
 
-    if (!flags.skipConfig) {
-      if (flags.personal) {
-        installFile(join(PACKAGE_ROOT, '.claude', 'settings.json'),         join(CLAUDE_HOME, 'settings.json'), 'settings.json (personal)', opts);
+  let stage = null;
+  try {
+    // --- Shared skills (~/.agents/skills/) ---
+    if (useAgentsHub) {
+      console.log(`${BOLD}Skills${NC}`);
+      stage = stageSkills();
+      const agents = new Manifest(AGENTS_HOME, 'agents', opts);
+      agents.syncScope('skills', stage, 'skill');
+      agents.save();
+      console.log();
+    }
+
+    // --- Claude Code ---
+    if (!flags.codexOnly) {
+      console.log(`${BOLD}Claude Code${NC}`);
+      const claude = new Manifest(CLAUDE_HOME, 'claude', opts);
+      claude.syncScope('agents', join(PACKAGE_ROOT, '.claude', 'agents'), 'agent');
+      if (!flags.skipSkillsClaude) {
+        if (useAgentsHub) {
+          claude.syncScopeLinks('skills', stage, join(AGENTS_HOME, 'skills'), 'skill');
+        } else {
+          claude.syncScope('skills', join(PACKAGE_ROOT, '.claude', 'skills'), 'skill');
+        }
       } else {
-        installFile(join(PACKAGE_ROOT, '.claude', 'settings.json.default'), join(CLAUDE_HOME, 'settings.json'), 'settings.json (default)',  opts);
+        info('Skipping Claude skills (--skip-skills-claude)');
       }
-    } else {
-      info('Skipping settings.json (--skip-config)');
-      migrateRtkHook(join(CLAUDE_HOME, 'settings.json'), opts);
-    }
+      claude.retireScope('commands');
+      claude.syncScope('output-styles', join(PACKAGE_ROOT, '.claude', 'output-styles'), 'output style');
 
-    installFile(join(PACKAGE_ROOT, 'CLAUDE.md'), join(CLAUDE_HOME, 'CLAUDE.md'), 'CLAUDE.md', opts);
-    installFile(join(PACKAGE_ROOT, '.claude', 'hooks', 'skill-guard.sh'), join(CLAUDE_HOME, 'hooks', 'skill-guard.sh'), 'hooks/skill-guard.sh', opts);
-    // Scope "." holds the chat prompt file that earlier versions installed in the home dir.
-    claude.retireScope('.');
-    if (!flags.skipStatusline) {
-      installFile(join(PACKAGE_ROOT, '.claude', 'statusline-command.sh'), join(CLAUDE_HOME, 'statusline-command.sh'), 'statusline-command.sh', opts);
-    } else {
-      info('Skipping statusline-command.sh (--skip-statusline)');
-    }
-    claude.save();
-    console.log();
-  }
-
-  // --- Codex ---
-  if (!flags.claudeOnly) {
-    console.log(`${BOLD}Codex${NC}`);
-    const codex = new Manifest(CODEX_HOME, 'codex', opts);
-    codex.syncScope('agents', join(PACKAGE_ROOT, '.codex', 'agents'), 'agent');
-    codex.retireScope('prompts');
-    codex.save();
-
-    if (!flags.skipSkillsCodex) {
-      // Codex discovers skills at ~/.agents/skills/ (see AGENTS.md, install.sh).
-      const stage = stageCodexSkills();
-      try {
-        const agents = new Manifest(AGENTS_HOME, 'agents', opts);
-        agents.syncScope('skills', stage, 'skill');
-        agents.save();
-      } finally {
-        rmSync(stage, { recursive: true, force: true });
+      if (!flags.skipConfig) {
+        if (flags.personal) {
+          installFile(join(PACKAGE_ROOT, '.claude', 'settings.json'),         join(CLAUDE_HOME, 'settings.json'), 'settings.json (personal)', opts);
+        } else {
+          installFile(join(PACKAGE_ROOT, '.claude', 'settings.json.default'), join(CLAUDE_HOME, 'settings.json'), 'settings.json (default)',  opts);
+        }
+      } else {
+        info('Skipping settings.json (--skip-config)');
+        migrateRtkHook(join(CLAUDE_HOME, 'settings.json'), opts);
       }
-    } else {
-      info('Skipping Codex skills (--skip-skills-codex)');
+
+      installFile(join(PACKAGE_ROOT, 'CLAUDE.md'), join(CLAUDE_HOME, 'CLAUDE.md'), 'CLAUDE.md', opts);
+      installFile(join(PACKAGE_ROOT, '.claude', 'hooks', 'skill-guard.sh'), join(CLAUDE_HOME, 'hooks', 'skill-guard.sh'), 'hooks/skill-guard.sh', opts);
+      // Scope "." holds the chat prompt file that earlier versions installed in the home dir.
+      claude.retireScope('.');
+      if (!flags.skipStatusline) {
+        installFile(join(PACKAGE_ROOT, '.claude', 'statusline-command.sh'), join(CLAUDE_HOME, 'statusline-command.sh'), 'statusline-command.sh', opts);
+      } else {
+        info('Skipping statusline-command.sh (--skip-statusline)');
+      }
+      claude.save();
+      console.log();
     }
 
-    if (!flags.skipConfig) {
-      const azureDir = join(PACKAGE_ROOT, '.codex', 'config', 'azure');
-      const configSrc = flags.azure
-        ? (flags.personal ? join(azureDir, 'config.toml') : join(azureDir, 'config.toml.default'))
-        : (flags.personal ? join(PACKAGE_ROOT, '.codex', 'config.toml') : join(PACKAGE_ROOT, '.codex', 'config.toml.default'));
-      const configLabel = `config.toml (${flags.azure ? 'azure, ' : ''}${flags.personal ? 'personal' : 'default'})`;
-      installFile(configSrc, join(CODEX_HOME, 'config.toml'), configLabel, opts);
+    // --- Codex ---
+    if (!flags.claudeOnly) {
+      console.log(`${BOLD}Codex${NC}`);
+      const codex = new Manifest(CODEX_HOME, 'codex', opts);
+      codex.syncScope('agents', join(PACKAGE_ROOT, '.codex', 'agents'), 'agent');
+      codex.retireScope('prompts');
+      codex.save();
 
-      installFile(join(PACKAGE_ROOT, '.codex', 'hooks.json'), join(CODEX_HOME, 'hooks.json'), 'hooks.json', opts);
-    } else {
-      info('Skipping config.toml and hooks.json (--skip-config)');
+      if (flags.skipSkillsCodex) {
+        info('Skipping Codex skills (--skip-skills-codex)');
+      }
+
+      if (!flags.skipConfig) {
+        const azureDir = join(PACKAGE_ROOT, '.codex', 'config', 'azure');
+        const configSrc = flags.azure
+          ? (flags.personal ? join(azureDir, 'config.toml') : join(azureDir, 'config.toml.default'))
+          : (flags.personal ? join(PACKAGE_ROOT, '.codex', 'config.toml') : join(PACKAGE_ROOT, '.codex', 'config.toml.default'));
+        const configLabel = `config.toml (${flags.azure ? 'azure, ' : ''}${flags.personal ? 'personal' : 'default'})`;
+        installFile(configSrc, join(CODEX_HOME, 'config.toml'), configLabel, opts);
+
+        installFile(join(PACKAGE_ROOT, '.codex', 'hooks.json'), join(CODEX_HOME, 'hooks.json'), 'hooks.json', opts);
+      } else {
+        info('Skipping config.toml and hooks.json (--skip-config)');
+      }
+
+      installFile(join(PACKAGE_ROOT, 'AGENTS.md'), join(CODEX_HOME, 'AGENTS.md'), 'AGENTS.md', opts);
+      console.log();
     }
-
-    installFile(join(PACKAGE_ROOT, 'AGENTS.md'), join(CODEX_HOME, 'AGENTS.md'), 'AGENTS.md', opts);
-    console.log();
+  } finally {
+    if (stage) rmSync(stage, { recursive: true, force: true });
   }
 
   // --- Summary ---
@@ -454,12 +542,14 @@ async function main() {
     if (doBackup) {
       console.log(`  Backups:     ${BACKUP_DIR}/`);
     }
+    if (useAgentsHub) {
+      console.log(`  Skills:      ${AGENTS_HOME}/skills/`);
+    }
     if (!flags.codexOnly) {
       console.log(`  Claude Code: ${CLAUDE_HOME}/`);
     }
     if (!flags.claudeOnly) {
       console.log(`  Codex:       ${CODEX_HOME}/`);
-      console.log(`  Skills:      ${AGENTS_HOME}/skills/`);
     }
   }
 }
