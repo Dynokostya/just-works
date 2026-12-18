@@ -2,9 +2,9 @@
 # Install: ./install.sh --personal --azure
 # Manual: cp to ~/.codex/config.toml
 
-model = "gpt-5.6"
+model = "gpt-6.3-astra"
 model_provider = "azure"
-model_reasoning_effort = "xhigh"
+model_reasoning_effort = "max"
 sandbox_mode = "danger-full-access"
 approval_policy = "never"
 
@@ -18,7 +18,6 @@ wire_api = "responses"
 set = { DISABLE_TELEMETRY = "1" }
 
 [features]
-multi_agent = true
 hooks = true
 
 [agents]
