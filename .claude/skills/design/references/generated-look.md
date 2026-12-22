@@ -52,6 +52,7 @@ A color, typeface or motif that is the product's real brand is not a tell. When 
 - A welcome greeting in the most valuable space on the screen.
 - Buttons named for the form ("Submit", "OK") where the action has a name ("Save changes", "Send invoice").
 - Exclamation marks used as personality.
+- Sentences that explain the page or its data to the reader, such as "The bars run in real time." Remove them unless the screen is unclear without them.
 
 ## Fixing it
 
