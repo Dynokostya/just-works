@@ -24,18 +24,18 @@ Roll prompt and tool-description changes out with new conversations. A stored co
 - [ ] Remove hard style limits before adding the report text.
 - [ ] Keep each pattern in `fable-5-1-carryover.md` only where the behavior still shows on Fable 5.2.
 
-## From Opus 5.5
+## From Opus 5.6 or Opus 5.5
 
 Apply the Fable 5.1 list, and in addition:
 
-- [ ] Set effort explicitly. The Fable 5.2 default is `high`, and the Opus 5.5 default is `medium`, so a request that omits effort runs one level higher.
+- [ ] Set effort explicitly. The Fable 5.2 default is `high`, and the default on both Opus models is `medium`, so a request that omits effort runs one level higher.
 - [ ] Leave out the "treat that answer as done" lines where the model should keep re-examining its earlier answers. Test before keeping them elsewhere.
 - [ ] If the prompt carries the Opus 5.5 standing instruction for unattended runs, test it against the Finishing work text. Both target early stops.
-- [ ] Handle the two refusal categories that Fable 5.2 adds: `frontier_llm` and `general_harms`.
+- [ ] Handle the refusal categories Fable 5.2 can return that your Opus code does not cover yet, such as `general_harms`, and `frontier_llm` when coming from Opus 5.5.
 
 ## From older models
 
-Apply the older-model steps from the `opus-5-5-prompting` skill first, then the two lists above.
+Apply the older-model steps from the `opus-5-6-prompting` skill first, then the two lists above.
 
 ## Final check
 

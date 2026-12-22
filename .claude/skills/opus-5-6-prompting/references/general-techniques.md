@@ -1,4 +1,4 @@
-# General Claude Prompting Techniques for Opus 5.5
+# General Claude Prompting Techniques for Opus 5.6
 
 Techniques from the shared Claude guide (https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) and Anthropic's context-engineering post (https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models). They apply across Claude models. The snippets are condensed, calmer-toned adaptations of Anthropic's published ones (the originals use stronger wording such as MUST and BEFORE), so adapt them to the product.
 
@@ -13,6 +13,7 @@ Techniques from the shared Claude guide (https://platform.claude.com/docs/en/bui
 - Structure and long context
 - Prefill and forced tool calls
 - Structured outputs
+- Payments and medication
 - Context hygiene
 
 ## Output format
@@ -114,13 +115,17 @@ Prefilled assistant responses are not supported on current Claude models, so ste
 - No preamble: "Respond directly without preamble. Do not start with phrases like 'Here is...', 'Based on...', etc."
 - Continuing after an interruption: in the user turn, "Your previous response was interrupted and ended with [previous_response]. Continue from where you left off."
 - Role reminders: in the user turn or an appended system message.
-- Forced tool use is not supported on every model and setting (https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools). Where it fails, name the tool in the prompt: "What's the weather in Paris? Use the get_weather tool."
-
-Append prompt additions to the conversation, or put them in from the first request. Do not edit earlier prompt text mid-conversation.
+- Forced tool use: Opus 5.6 returns a 400 error for the `tool_choice` types `any` and `tool`. Use `auto` and name the tool in the prompt: "What's the weather in Paris? Use the get_weather tool." The model might still skip the call, so handle a response without one.
 
 ## Structured outputs
 
 When a schema enforces the shape, the schema owns the shape and the prompt owns the intent. Do not embed JSON templates in the prompt; duplication confuses the model. State the task ("Extract the customer's contact info from the message below.").
+
+If a required value may be missing from the source text, make the field optional or allow `null` in the schema. Otherwise the model can invent a value or fail to match the schema, and Opus 5.6 then stops with `schema_enforcement_failed` (https://platform.claude.com/docs/en/models/opus-5-6/migration-guide#schema-checks).
+
+## Payments and medication
+
+The shared guide has two system prompt blocks to copy word for word: one for agents that handle payments, account numbers, or figures other people rely on, and one for applications that might be asked about medicine doses. The medication block has a version for Opus 5.6.
 
 ## Context hygiene
 

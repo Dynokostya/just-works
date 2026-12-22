@@ -1,6 +1,6 @@
 ---
 name: fable-5-2-prompting
-description: Apply when creating or editing prompts, system prompts or agent instructions that target Claude Fable 5.2 (claude-fable-5-2) or Claude Mythos 5.2, including effort settings and migration from Fable 5.1 or Opus 5.5. Not for other models; for Opus 5.5 use opus-5-5-prompting.
+description: Apply when creating or editing prompts, system prompts or agent instructions that target Claude Fable 5.2 (claude-fable-5-2) or Claude Mythos 5.2, including effort settings and migration from Fable 5.1 or the Opus 5.5 and 5.6 models. Not for other models; for Opus 5.6 use opus-5-6-prompting.
 ---
 
 # Fable 5.2 Prompting
@@ -9,12 +9,12 @@ description: Apply when creating or editing prompts, system prompts or agent ins
 
 - Creating or editing system prompts, skills, or agent files targeting Claude Fable 5.2 or Claude Mythos 5.2
 - Designing long-running agents, harnesses, or subagent orchestration on Fable 5.2
-- Migrating prompt text from Fable 5.1, Opus 5.5, or older Claude models
+- Migrating prompt text from Fable 5.1, Opus 5.6, Opus 5.5, or older Claude models
 - Diagnosing early stops, unneeded approval requests, silent long turns, over-delegation, repeated code, or refusals on Fable 5.2
 
 ## Overview
 
-Claude Fable 5.2 is Anthropic's model for demanding reasoning and long-horizon agentic work. For most workloads start with the latest Opus model (see `opus-5-5-prompting`), and move to Fable 5.2 when evals on Opus at higher effort still fall short (https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2). Claude Mythos 5.2 has the same capabilities for verified organizations, and this guidance applies to it. Thinking is always on, so effort is the control for thinking depth.
+Claude Fable 5.2 is Anthropic's model for demanding reasoning and long-horizon agentic work. For most workloads start with the latest Opus model (see `opus-5-6-prompting`), and move to Fable 5.2 when evals on Opus at higher effort still fall short (https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2). Claude Mythos 5.2 has the same capabilities for verified organizations, and this guidance applies to it. Thinking is always on, so effort is the control for thinking depth.
 
 The Fable 5.2 guide is organized by observed behavior (https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2). Add a snippet below only when the output shows the behavior it addresses, one change at a time, and measure its effect and its token cost.
 
@@ -163,7 +163,7 @@ Fable 5.2 runs safety classifiers. A declined request returns `stop_reason: "ref
 ## Reference Files
 
 - `references/fable-5-1-carryover.md`: read when output on Fable 5.2 shows a behavior the 5.2 guide does not cover: one tool call per turn, hidden tool output, over-formatted or dense prose, unmarked quotes, scope creep or extra tests, whole-file rewrites, cut-off long outputs, skipped searches at `low`, or unverified progress claims. Also read it when writing compaction or memory instructions.
-- `references/migration.md`: read when converting prompts from Fable 5.1, Opus 5.5, or older Claude models.
+- `references/migration.md`: read when converting prompts from Fable 5.1, Opus 5.6, Opus 5.5, or older Claude models.
 
 ## Reference
 
