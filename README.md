@@ -46,9 +46,9 @@ To install into another Claude Code profile or Codex home, set the variable that
 |---|---|---|
 | Permissions | prompts for everything | `bypassPermissions` + safe read-only allow-list |
 | Security deny-list | empty | blocks reads of keys, credentials, lockfiles, build dirs |
-| Model / effort | Claude Code defaults | `opus` (Opus 5.5) main model at `xhigh` effort, subagents forced to `sonnet` (Sonnet 5.5) at `xhigh` effort; the limit of 3 concurrent subagents and nesting depth 1 are set by `env` variables in `settings.json` |
+| Model / effort | Claude Code defaults | `opus` (Opus 5.5) main model at `xhigh` effort, subagents forced to `opus` (Opus 5.5) at `xhigh` effort; the limit of 3 concurrent subagents and nesting depth 1 are set by `env` variables in `settings.json` |
 | Output style | `default` | `Compressed` (fewer tokens) |
-| Codex | `gpt-6.3-astra` at `xhigh` effort + basic status line | `gpt-6.3-astra` at `max` effort, `danger-full-access`, no approval prompts, up to 6 concurrent agent threads, MCP server (Playwright) |
+| Codex | `gpt-6.3-astra` at `xhigh` effort + basic status line | `gpt-6.3-astra` at `xhigh` effort, `danger-full-access`, no approval prompts, up to 6 concurrent agent threads, MCP server (Playwright) |
 | Hooks (Claude) | skill guard | skill guard + Bash command rewriting + completion sounds |
 
 **Two `--personal` hooks need extra setup to work:**

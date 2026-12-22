@@ -4,7 +4,7 @@
 
 model = "gpt-6.3-astra"
 model_provider = "azure"
-model_reasoning_effort = "max"
+model_reasoning_effort = "xhigh"
 sandbox_mode = "danger-full-access"
 approval_policy = "never"
 
