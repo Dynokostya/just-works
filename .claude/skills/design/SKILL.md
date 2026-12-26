@@ -1,20 +1,18 @@
 ---
 name: design
 description: >
-  Design work on a web interface. Use when asked to prototype a UI piece or
-  show several options for it; to evaluate a UI, prototype or flow for
-  first-time-user failures, expert task time, target size and distance, choice
-  time or where the eye goes first ("cognitive walkthrough", "KLM", "Fitts",
-  "usability inspection", "will users find this", "how long will this task
-  take"), or to verify or re-run a prior evaluation report; to build, review,
-  suggest or audit animation and motion, including drag, swipe and sheet
-  gestures; to name a motion effect from a loose description ("what's it
-  called when"); to review typography and visual hierarchy; to find and fix
-  what makes a UI look generic, templated or AI-made ("looks AI-generated",
-  "unslop", "vibe-coded"), including made-up numbers and missing loading,
-  empty and error states; to check a page's keyboard, focus, URL and form
-  basics; or when a web app feels wrong on a phone. Does not predict
-  conversion, preference or emotion.
+  Use when asked to design, redesign, restyle, polish or review the look of a
+  web page, screen or component: layout, spacing, type size, colors, where a
+  control sits and what stands out. Also to add, change or review an animation,
+  transition, hover effect or drag, swipe or sheet gesture, or to find what such
+  an effect is called; to prototype a UI piece or compare options; when a UI looks
+  generic, vibe-coded or AI-made ("unslop"), shows made-up numbers or lacks
+  loading, empty or error states; when a web app feels wrong on a phone; to
+  check keyboard, focus, URL and form basics; to choose a UI library; and to
+  predict by inspection where a first-time user gets stuck, how long a task or
+  choice takes, which targets are hard to hit and what people see first
+  (cognitive walkthrough, KLM, Fitts, Hick), or to verify an earlier
+  evaluation report. Does not predict conversion, preference or emotion.
 ---
 
 # Design
@@ -23,10 +21,10 @@ Design work on a web interface comes in six jobs. The request decides which one 
 
 | Job | Use it to | Reference |
 |---|---|---|
+| Look and layout | Design, restyle or review a page, screen or component: layout, spacing, typography, color, hierarchy, materials and clarity | `references/foundations.md` |
 | Prototype | Build several different versions of one UI piece behind a picker, then promote the one the user chooses | `references/prototype.md` |
-| Evaluate | Predict where a first-time user fails and how long a practiced user takes, by inspection | `references/evaluate.md` |
-| Motion | Build an animation, review existing motion, or find where motion is missing | `references/motion.md` |
-| Visual polish | Review or improve typography, hierarchy, materials and clarity | `references/foundations.md` |
+| Evaluate | Predict by inspection where a first-time user fails, how long a practiced user or a choice takes, which targets are hard to hit and what the eye reaches first, or verify an earlier report | `references/evaluate.md` |
+| Motion | Build or change an animation, transition or hover effect, review existing motion, or find where motion is missing | `references/motion.md` |
 | Generated look | Find and fix what makes a screen look generic or AI-made, untrue information on screen, and missing loading, empty and error states | `references/generated-look.md` |
 | Mobile feel | Fix what makes a web app feel like a website on a phone | `references/mobile-feel.md` |
 

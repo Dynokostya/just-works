@@ -14,6 +14,7 @@ Paths are relative to `doc.json`. Text fields accept two inline marks: `**bold**
   "kicker": "Harbor · CRM integration",
   "date": "14 October 2026",
   "version": "1.0",
+  "language": "en-GB",
   "confidentiality": "Internal",
   "orientation": "landscape",
   "intro": ["One paragraph per string."],
@@ -37,6 +38,7 @@ Paths are relative to `doc.json`. Text fields accept two inline marks: `**bold**
 | `title` | yes | Document title; also the Word Title property and the header text. |
 | `kicker` | no | Small line above the title on the cover. |
 | `date`, `version` | yes | Shown on the cover and in the footer. |
+| `language` | no | Language tag of the text, such as `en-GB` or `de-DE`. Set it in every document, because Word checks spelling and screen readers pronounce the text by it. |
 | `confidentiality` | no | Shown in the header and on the cover, for example "Internal". Leave empty when the organisation applies sensitivity labels. |
 | `orientation` | no | `landscape` (default) or `portrait`. |
 | `intro` | yes | Cover paragraphs: what the document covers and why it matters. |

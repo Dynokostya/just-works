@@ -3,7 +3,7 @@
   "private": true,
   "description": "Capture and build scripts for the business-documentation skill.",
   "dependencies": {
-    "docx": "9.11.0",
-    "playwright": "1.63.0"
+    "docx": "9.21.0",
+    "playwright": "1.66.1"
   }
 }

@@ -39,7 +39,7 @@ When the task needs a component (a toast, drawer, command menu or dropdown), use
 - Prefer percentages in `translate()`: `translateY(100%)` moves an element by its own height.
 - `scale()` also scales the element's children, which is what makes a press read as physical.
 - `rotateX()` and `rotateY()` with `transform-style: preserve-3d` give flips, orbits and depth without JavaScript.
-- In Motion (Framer Motion), the `x`, `y` and `scale` shorthands run on the main thread and drop frames under load. Use the full string: `animate={{ transform: "translateX(100px)" }}`.
+- Motion (Framer Motion) hardware-accelerates the `x`, `y` and `scale` shorthands from version 14.2. In an older version (check `package.json`) they run on the main thread and drop frames under load, so write motion that runs while the page is busy as the full string: `animate={{ transform: "translateX(100px)" }}`.
 - Do not drive a child's transform from a CSS variable on its parent. That recalculates styles for every child. Set `transform` on the element.
 
 **5. Easing and duration.**
@@ -68,7 +68,7 @@ For a curve that is not here, take one from easing.dev or easings.co. Do not inv
 | Dropdowns, selects | 150–250ms |
 | Modals, drawers | 200–500ms |
 
-Interface animation stays under 300ms. Modals and drawers may take longer, up to the limit in the table. Speed changes how fast the app seems: a spinner that turns faster makes the same load feel shorter.
+Interface animation stays under 300ms. Modals, drawers and toasts may take longer, up to their values in this file. Speed changes how fast the app seems: a spinner that turns faster makes the same load feel shorter.
 
 Use a spring for drag with momentum, for gestures the user can interrupt or reverse, and for decorative mouse tracking: `{ type: "spring", duration: 0.5, bounce: 0.2 }`. Keep bounce between 0.1 and 0.3, and reserve it for drag-to-dismiss and playful moments. For full physics control use `{ type: "spring", mass: 1, stiffness: 100, damping: 10 }`. For decorative mouse tracking, pass the value through `useSpring` so that it has momentum, because a value tied straight to the pointer looks artificial.
 
@@ -83,8 +83,9 @@ Use a spring for drag with momentum, for gestures the user can interrupt or reve
 
 ```css
 @media (prefers-reduced-motion: reduce) {
-  .element { animation: fade 0.2s ease; } /* keep opacity and color, drop movement */
+  .element { animation: fade 0.2s ease backwards; } /* keep opacity and color, drop movement */
 }
+@keyframes fade { from { opacity: 0; } }
 @media (hover: hover) and (pointer: fine) {
   .element:hover { transform: scale(1.05); }
 }
@@ -106,7 +107,7 @@ Reduced motion means fewer and gentler animations. Keep the transitions that hel
 | Tab indicator | Duplicate the tab list styled as active, clip the copy to the active tab with `clip-path`, and animate the clip: 250ms `--ease-in-out` |
 | Hold to confirm | A colored overlay from `clip-path: inset(0 100% 0 0)` to `inset(0 0 0 0)`: 2s linear while pressed, 200ms `--ease-out` on release |
 | List or grid entrance | `translateY(8px)` and opacity, 300ms `--ease-out`, 30–80ms stagger between items. Never block interaction during a stagger |
-| Scroll reveal | Marketing pages only. `clip-path: inset(0 0 100% 0)` to `inset(0 0 0 0)`, 600ms `--ease-in-out`, once, when the element enters the viewport |
+| Scroll reveal | Marketing pages only. `clip-path: inset(0 0 100% 0)` to `inset(0 0 0 0)`, 600ms `--ease-in-out`, once, when the element's unclipped wrapper enters the viewport |
 | Before and after slider | Two stacked images. Clip the top one with `clip-path: inset(0 50% 0 0)` and set the right inset from the drag position |
 | Crossfade that looks like two objects | `filter: blur(2px)` and `opacity: 0.7` during the transition, 200ms. Keep blur under 20px, which is expensive in Safari |
 | Drag | Capture the pointer when the drag starts, ignore extra touch points, and add rising resistance past a boundary in place of a hard stop |
@@ -122,7 +123,7 @@ Flag by default. A transition that works but feels sluggish, starts from the wro
 | `transition: all 300ms` | `transition: transform 200ms ease-out` | Name the properties; `all` animates unintended ones |
 | `transform: scale(0)` | `transform: scale(0.95); opacity: 0` | Nothing appears from nothing |
 
-Also flag: `ease-in` on an interface element, a weak built-in curve on a deliberate animation, an entrance that only fades with no starting transform, `transform-origin: center` on a popover anchored to a trigger, animation on a keyboard shortcut or an action used 100+ times a day, a duration over 300ms with no reason, keyframes on toasts or toggles, animated `width`, `height`, `margin`, `padding`, `top` or `left`, Motion `x`, `y` or `scale` props on motion that runs while the page is busy, a CSS variable on a parent that drives a child's transform, hover motion with no `(hover: hover)` gate, missing reduced-motion handling, the same timing for press and release on a hold interaction, and a group that appears all at once where a stagger belongs.
+Also flag: `ease-in` on an interface element, a weak built-in curve on a deliberate animation, an entrance that only fades with no starting transform, `transform-origin: center` on a popover anchored to a trigger, animation on a keyboard shortcut or an action used 100+ times a day, a duration over 300ms with no reason, keyframes on toasts or toggles, animated `width`, `height`, `margin`, `padding`, `top` or `left`, Motion `x`, `y` or `scale` props in a version below 14.2 on motion that runs while the page is busy, a CSS variable on a parent that drives a child's transform, hover motion with no `(hover: hover)` gate, missing reduced-motion handling, the same timing for press and release on a hold interaction, and a group that appears all at once where a stagger belongs.
 
 Prefer the earlier fix in this list: delete the animation, reduce it, fix the easing, fix the origin, make it interruptible, move it to `transform` and `opacity`, make the timing asymmetric, polish (blur for a crossfade, stagger for a group, a spring where the element should feel alive), then add reduced-motion and hover gating.
 
@@ -132,7 +133,7 @@ Close with **Block** or **Approve**, citing `file:line`. Block for a sluggish or
 
 ## Finding missing motion
 
-This is a filter more than a finder: expect to reject most candidates. It reports and changes no code. Suggest at most 5 to 7 places for a whole app, fewer for one view, ordered by leverage.
+This is a filter more than a finder: expect to reject most candidates. It reports and changes no code. Suggest only the places that pass the four questions below, ordered by leverage.
 
 Before sweeping, note the product's personality and a rough frequency map of its surfaces. A crisp dashboard earns fewer and subtler suggestions than a playful consumer app.
 
@@ -149,7 +150,7 @@ Where to look:
 
 Useful searches: conditional renders with no transition (`{isOpen &&`, `display: none` toggles), `onClick` handlers on elements with no `:active` or transition styles, accordion markup, drag handlers, `.map(` renders of entering lists, and empty-state and success components.
 
-Report three parts: a table of surviving suggestions (Location, Today, Purpose, Frequency, Suggested motion with exact values), a list of two to five rejected candidates with the question that rejected each, and one paragraph on how much motion this interface needs and which suggestion has the most leverage.
+Report three parts: a table of surviving suggestions (Location, Today, Purpose, Frequency, Suggested motion with exact values), a list of the rejected candidates that came closest, each with the question that rejected it, and one paragraph on how much motion this interface needs and which suggestion has the most leverage.
 
 ## After building an animation
 

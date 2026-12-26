@@ -6,7 +6,7 @@ Applies when there is no NOTES.md for the topic yet, or when NOTES.md says `stag
 
    Save any context the author pastes at the start, in the first message or in an answer, verbatim to inputs/start.md before you work with it, because the finish stage checks the document against it.
 
-2. **Read the sources.** For many or large sources, if you can run subagents, give each source to one and have it return a short summary with file and line references; otherwise read them one after another. List each source under Sources in NOTES.md with a line on what it covers. The sources are background: in author-led pieces the author's view wins over them, and you name each conflict you find, because the author decides what the document says and needs the conflict in view to decide.
+2. **Read the sources.** For many or large sources, if you can run subagents, give each one a large source or a group of small ones, and have it return a short summary of each source with file and line references; otherwise read them one after another. List each source under Sources in NOTES.md with a line on what it covers. The sources are background: in author-led pieces the author's view wins over them, and you name each conflict you find, because the author decides what the document says and needs the conflict in view to decide.
 
 3. **Propose two or three structures.** Mark one as recommended, with a one-line reason. Each structure states:
    - the reader, and the one purpose of the document;

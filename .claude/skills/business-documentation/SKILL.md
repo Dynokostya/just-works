@@ -2,7 +2,7 @@
 name: business-documentation
 description: Builds a Word walkthrough of a web app for business readers, with one annotated screenshot per screen, a numbered "On the screen" list and short factual points, delivered as .docx and PDF. Each section is written in one of three modes, from fully automatic to user-led. Use when the user starts it explicitly with a topic, to document a feature, a release or a set of screens for stakeholders, sales, management or other business users, or to turn a demo into a document with screenshots. Not for developer documentation, API references, step-by-step tutorials or text-only release notes.
 disable-model-invocation: true
-compatibility: Runs in Claude Code or OpenAI Codex, on macOS or Linux, against a web app it can open in a browser. Needs Node.js 20 or later, uv and LibreOffice, and network access once to install Playwright, Chromium and docx-js.
+compatibility: Runs in Claude Code or OpenAI Codex, on macOS or Linux, against a web app it can open in a browser. Needs Node.js 22 or later, uv and LibreOffice, and network access once to install Playwright, Chromium and docx-js.
 ---
 
 # Business documentation
@@ -15,17 +15,13 @@ The user approves a brief and an outline first. Each section is then written in 
 - **step-by-step**: you capture, annotate and draft the section, and the user approves it or asks for changes.
 - **author-led**: the user says what the section should show and state; you check it against the code, write it without adding claims of your own, and the user approves.
 
-`<skill>` is the folder that holds this file. Setup, once per machine: install Playwright and docx-js into `~/.cache/business-documentation`, where the scripts look for them, so that they survive updates of the skill folder; then the browser that takes the screenshots; then LibreOffice, which writes the PDF and the page images; and `uv` for the Python scripts.
+`<skill>` is the folder that holds this file. The scripts need these tools, installed once per machine:
 
-```bash
-mkdir -p ~/.cache/business-documentation
-cp <skill>/scripts/package.json <skill>/scripts/package-lock.json ~/.cache/business-documentation/
-npm ci --prefix ~/.cache/business-documentation
-npx --prefix ~/.cache/business-documentation playwright install chromium
-brew install --cask libreoffice   # macOS; on Linux: sudo apt install libreoffice
-```
+- Playwright and docx-js in `~/.cache/business-documentation`, where they survive updates of the skill folder, and the browser build that belongs to that Playwright version, which takes the screenshots;
+- LibreOffice, which writes the PDF and the page images;
+- `uv`, which runs the Python scripts.
 
-After the skill's `package.json` changes, run the `cp` and `npm ci` lines again.
+`node <skill>/scripts/check_setup.js` names each tool that is missing or outdated and prints the command that installs it. Run it again after an update of the skill, which can need newer versions, and when a script cannot find a package, the browser or LibreOffice.
 
 ## Start or resume
 
@@ -46,7 +42,7 @@ NOTES.md in the working folder holds the state of the work in its frontmatter, a
   - **With a structured question tool** (AskUserQuestion in Claude Code): ask every question that has options through it, at most 4 per stop, with 2 to 4 options each, the recommended option first and labelled "(Recommended)". Write the context and the full content behind each option in chat before the call, and put open questions as plain text in the same message. If more than 4 option questions are pending, ask the 4 that block the next step and keep the rest for the next stop.
   - **Without one** (Codex): ask about five at a time in plain numbered text, so that "yes" accepts a recommended answer. The user may answer in shorthand, such as "1 yes, 2 b".
 - **Writing.** Everything you write in the document follows references/writing.md.
-- **Order.** Work on sections in order, in this conversation, because later sections build on earlier decisions. Use subagents only for wide searches of the code and data.
+- **Order.** Work on sections in order, in this conversation, because later sections build on earlier decisions. Use subagents only for wide searches of the code and data, as few as the search needs and no more at once than the host allows.
 
 ## Ending a stop
 

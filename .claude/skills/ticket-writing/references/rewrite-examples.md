@@ -1,19 +1,19 @@
-# Rewrite examples — PBI and Spike
+# Rewrite examples: PBI and Spike
 
 Companion to the Bug rewrite in SKILL.md. Same rules, applied to the other ticket types.
 
-## PBI — before
+## PBI, before
 
 Title: Add that export thing we discussed
 
-## PBI — after
+## PBI, after
 
 Title: **Export transaction history to CSV from account settings**
 
 Body:
 
 **Problem**
-Finance-facing users currently export transactions by copying rows out of the web table — about 15 minutes per account per month. Reported by the ops team in Slack (18 Apr) and in two customer support tickets.
+Finance-facing users currently export transactions by copying rows out of the web table, about 15 minutes per account per month. Reported by the ops team in Slack (18 Apr) and in two customer support tickets.
 
 **Proposed change**
 Add a Download CSV button in Settings → Account → Transactions. The file covers the currently selected date range and includes date, amount, merchant, category, and status.
@@ -28,7 +28,7 @@ Add a Download CSV button in Settings → Account → Transactions. The file cov
 **Links:**
 Parent: ACCT-410, Self-service reporting epic.
 
-## Spike — before
+## Spike, before
 
 Title: Look at PDF libraries
 
@@ -36,7 +36,7 @@ Body:
 
 > We need PDFs. See what's out there.
 
-## Spike — after
+## Spike, after
 
 Title: **Pick a PDF generation library for invoice exports**
 
@@ -46,7 +46,7 @@ Body:
 Recommend one PDF library to generate styled invoice PDFs from our existing HTML templates. Decision criteria: render fidelity vs the current Chrome reference, bundle size, license compatibility (commercial distribution), active maintenance.
 
 **Method:**
-1. Shortlist three libraries based on current industry usage: Puppeteer (headless Chrome), wkhtmltopdf, and Playwright print-to-PDF.
+1. Shortlist three maintained libraries: Puppeteer (headless Chrome), Playwright print-to-PDF, and WeasyPrint.
 2. Render the current invoice template through each and diff against the Chrome reference.
 3. Record output fidelity, render time on a representative sample of 100 invoices, bundle impact, and license terms.
 4. Write a one-page recommendation with the tradeoffs.
@@ -56,4 +56,3 @@ A comparison table, a recommendation with reasoning, and three sample PDFs (one 
 
 **Open questions:**
 1. Are we constrained to run this in-process, or can it run as a side-car service?
-2. Is the commercial license for wkhtmltopdf a blocker given our distribution model?

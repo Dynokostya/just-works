@@ -13,7 +13,7 @@ Most reports that a web app "feels janky on mobile" are a tap delay, a gray flas
 | Content stops at the notch | `viewport-fit=cover` in the viewport meta tag, then pad fixed headers, bottom bars and sheets with `env(safe-area-inset-*)`. Without the meta tag those values are 0 |
 | Long press selects button text | `user-select: none`, `-webkit-user-select: none` and `-webkit-touch-callout: none` on controls only. Body text stays selectable |
 | Carousel scrolls the page vertically | `touch-action: pan-y` on a horizontal gesture surface. For a native scroll track, use `scroll-snap-type: x mandatory` |
-| Status bar color does not match | One `theme-color` meta tag per color scheme, matching the color at the top of the page |
+| Status bar color does not match | For Chrome on Android and for installed web apps, one `theme-color` meta tag per color scheme, matching the color at the top of the page. A tab in Safari 26 or later ignores the tag: set that color as the `background-color` of `html` and of any fixed or sticky bar at the screen edge |
 
 Set the right keyboard on inputs while you are there: `inputmode="numeric"` for codes, `inputmode="decimal"` for amounts, `type="email"` and `type="tel"`, `autocapitalize="none"` on usernames and codes, and `enterkeyhint` so that the return key says what it does.
 
@@ -24,7 +24,7 @@ Details that the table leaves out:
 - `dvh` resizes as the browser bars collapse, which suits an app shell and shifts the layout of marketing content mid-scroll. `svh` is stable. `lvh` is the old `vh` and is rarely what you want.
 - Inside `calc()`, give `env()` a fallback: `env(safe-area-inset-bottom, 0px)`.
 - A `touch-action` value names what the browser may still do. `pan-y` leaves vertical panning to the browser, `pan-x` leaves horizontal panning, and `none` gives every axis to the element.
-- When the app switches theme with a class and not the system setting, update the `theme-color` tag from JavaScript. An installed PWA takes the same decision from `apple-mobile-web-app-status-bar-style` and the manifest's `theme_color` and `background_color`.
+- When the app switches theme with a class and not the system setting, update the `theme-color` tag from JavaScript, and let the class set the `background-color` of `html` too. An installed PWA takes the same decision from `apple-mobile-web-app-status-bar-style` and the manifest's `theme_color` and `background_color`.
 
 ## Baseline
 
@@ -50,7 +50,7 @@ button, a, [role="button"] {
 }
 ```
 
-Leave `overscroll-behavior: none` off `html` when the app is a scrolling document where pull-to-refresh is welcome. Never stop overscroll with a `touchmove` listener that calls `preventDefault()`, and never put `touch-action: none` on something the user needs to scroll past.
+Give `html` the two `theme-color` values as its `background-color`, for Safari tabs. Leave `overscroll-behavior: none` off `html` when the app is a scrolling document where pull-to-refresh is welcome. Never stop overscroll with a `touchmove` listener that calls `preventDefault()`, and never put `touch-action: none` on something the user needs to scroll past.
 
 ## Checking on a phone
 

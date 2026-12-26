@@ -1,12 +1,13 @@
 Applies when there is no NOTES.md for the topic yet, or when NOTES.md says `stage: start`. This stage takes the user's topic to an approved brief, an outline with a mode for each section, and a working folder ready for capture.
 
-1. **Brief.** Take the topic from the user's message. In one numbered list, ask only what you cannot find yourself:
+1. **Brief.** Take the topic from the user's message. Run `node <skill>/scripts/check_setup.js`, because a missing tool otherwise shows only at the first capture or at the PDF. In one numbered list, ask only what you cannot find yourself:
    - who reads the document and what they do with it;
    - which screens and features it covers;
    - which record the screenshots show (one real example used throughout makes the numbers concrete), with a recommendation when you can find a record with rich data;
    - whether real customer data may appear (recommended default: allowed, document marked Internal);
    - which environment to capture from and how to log in, when the project has no profile for the app in `docs/walkthroughs/profiles/`;
-   - where to save the document (default: `docs/walkthroughs/<slug>/` in the project).
+   - where to save the document (default: `docs/walkthroughs/<slug>/` in the project);
+   - when the setup check reports something missing, whether to run the install commands it printed.
 
    Invite the user to paste any context they have, in any form.
 

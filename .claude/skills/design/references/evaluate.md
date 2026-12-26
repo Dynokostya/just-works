@@ -40,7 +40,7 @@ Load a reference only when that method runs.
 1. **Fit check.** Write the verdict. Stop if the whole question is out of lane.
 2. **Measure the artifact.** Prefer a browser: screenshot each task screen; `getBoundingClientRect()` on every control the task uses. From source only: `file:line` plus computed size/position if the layout is determinate. Invented pixels are not evidence. On an animated surface, record time since load. If the run cannot write a screenshot, DOM plus the reproducing action is enough.
 3. **Cognitive walkthrough** on each first-time-user task, including comprehension tasks with no click. Load `references/cognitive-walkthrough.md`. Four questions at every step; `no` / `weak yes` are failure points. Walk the reverse of toggles and overlay dismiss.
-4. **KLM / GOMS** on each expert *motor* path. Load `references/klm-goms.md`. Header `encoding: KLM-web-1`. Operator string + sum. P in the sum is 1.10 s (or P_tap); do not fold unfitted Fitts MT into it. Skip KLM on comprehension tasks. Record browser + version next to every measured R.
+4. **KLM / GOMS** on each expert *motor* path. Load `references/klm-goms.md`. Header `encoding: KLM-web-2`. Operator string + sum. P in the sum is 1.10 s (or P_tap); do not fold unfitted Fitts MT into it. Skip KLM on comprehension tasks. Record browser + version next to every measured R.
 5. **Fitts** on every pointing target in those paths. Load `references/fitts.md`. First-target D from the **viewport centre**. Table: size, distance, ID, predicted MT. Rank targets; unfitted *a*, *b* stay comparative.
 6. **Hick** only where the user chooses among already-visible, already-understood options. Load `references/hicks.md`. If the user must scan or browse, say so and skip the log formula.
 7. **Visual hierarchy / first fixation.** Load `references/visual-hierarchy.md`. Name the model (Itti–Koch, DeepGaze, …) if one actually ran; otherwise label the ranking **heuristic**.
@@ -67,7 +67,7 @@ Users: first-time […]; expert […]
 | Task | Step | Q | Grade (no / weak yes / not evaluable) | Failure story | Evidence |
 
 ## Task-time estimates (KLM / GOMS)
-encoding: KLM-web-1
+encoding: KLM-web-2
 | Task | Path | Operator string | Predicted expert time | Assumptions | Evidence |
 (P in the sum is 1.10 s or P_tap unless a fitted Fitts MT is named. Browser + version next to measured R.)
 

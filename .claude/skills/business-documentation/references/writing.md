@@ -39,16 +39,9 @@ Aim for 50 to 150 words of text per section outside tables. When a section needs
 
 The reader has not seen the code, the tickets or your notes, and may read in a second language. Judge every name and sentence by what that reader knows.
 
-- **One name for each thing.** Pick one term and repeat it; a synonym reads as a new thing. Use the app's own labels for screen elements.
-- **Full words.** Define a term the reader may not know in one plain sentence at first use, built from words they already know, or put it in the cover glossary. Write a full name instead of an abbreviation unless every reader already uses the short form (ARR, ID).
-- **Literal claims.** Say what a thing is, where its data comes from and what it is used for. Replace a figure of speech with the plain word, and a slogan or a two-clause motto with the claim behind it.
-- **Name who acts.** "An admin approves the link", not "the link gets approved". "Harbor copies the data" is fine for what the system does.
-- **State the real claim.** Write "Harbor never overwrites a value a person typed", not "The CRM does not get the last word. Harbor never overwrites…". Keep a contrast only when it corrects a belief the reader actually holds.
-- **Real scope.** Use "never", "always" or "every" only for rules with no exception; otherwise state the scope ("for renewal projects", "while a link is uncertain").
-- **Start with the content.** Skip sentences that announce what follows ("The following points matter") and closing lines that repeat the paragraph.
-- **Each point once.** Say a fact in the section where it applies, and point back to it from elsewhere ("section 4 explains the difference").
-- **Whole sentences.** Lists, table cells and labels may be fragments; prose may not. Keep a qualifier that carries a real condition or limit, and drop hedges and intensifiers that add none.
-- **Examples labelled.** Present an invented case as an example ("For example, a client with …"); the running example record is real, so its figures come from the screenshots.
+- **Labels.** Name a screen element by the app's own label.
+- **Terms.** Define a term the reader may not know in the cover glossary, or in one plain sentence where the text first uses it.
+- **Examples.** The running example record is real, so take its figures from the screenshots. Present an invented case as an example ("For example, a client with …").
 
 Before the final build, read the document once as its reader would, top to bottom, and fix every place where that reader would ask "what is this?", "who does that?" or "where does this number come from?".
 

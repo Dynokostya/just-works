@@ -6,7 +6,7 @@ A piece sheet lets the author approve what a piece will say before reading a dra
 
 - **Purpose**: one line.
 - **Input and output** (only for a piece that describes part of a process): what that part starts from and what it produces.
-- **Key claims**: at most five, each with its source (file:line or a link) or "assumed".
+- **Key claims**: the claims the piece depends on, each with its source (file:line or a link) or "assumed".
 - **New terms**: each one already in the concept ledger, or, in an auto piece, marked as an assumption.
 - **Assumptions**: what you take as true without a source.
 
