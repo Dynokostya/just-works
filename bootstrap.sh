@@ -7,7 +7,7 @@ set -euo pipefail
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/dynokostya/just-works/main/bootstrap.sh | bash
 #   curl -fsSL https://raw.githubusercontent.com/dynokostya/just-works/main/bootstrap.sh | bash -s -- --personal
-#   JUST_WORKS_REF=v1.1.3 curl -fsSL https://.../bootstrap.sh | bash   # pin to a tag
+#   curl -fsSL https://.../bootstrap.sh | JUST_WORKS_REF=v1.1.4 bash   # pin to a tag
 
 REPO="${JUST_WORKS_REPO:-dynokostya/just-works}"
 REF="${JUST_WORKS_REF:-main}"

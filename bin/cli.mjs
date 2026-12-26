@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFileSync, writeFileSync, existsSync, lstatSync, mkdirSync, cpSync, copyFileSync, rmSync, readdirSync, mkdtempSync, renameSync, symlinkSync, readlinkSync, realpathSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, lstatSync, statSync, mkdirSync, cpSync, copyFileSync, rmSync, readdirSync, mkdtempSync, renameSync, symlinkSync, readlinkSync, realpathSync } from 'node:fs';
 import { join, dirname, basename, relative, resolve } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { createInterface } from 'node:readline';
@@ -30,12 +30,14 @@ const error = (msg) => console.error(`${RED}[x]${NC} ${msg}`);
 function usage() {
   console.log(`Usage: just-works [OPTIONS]
 
-Install just-works agents, skills, and settings globally.
+Install just-works skills, instructions and settings globally.
 
 Options:
   --personal         Use opinionated settings.json (permissions, hooks, sounds)
                      Default: minimal settings.json.default
   --azure            Use Azure OpenAI config instead of direct OpenAI API
+  --default          Forget the --personal and --azure of the last install
+  --force-config     Replace settings.json and config.toml even when you edited them
   --skip-config         Skip installing settings/config files (still migrates a legacy rtk hook)
   --skip-statusline     Skip installing statusline-command.sh
   --skip-skills-claude  Skip installing Claude Code skills
@@ -56,24 +58,27 @@ What gets installed:
     skills/       Coding and prompting standards (canonical shared skills hub)
 
   ~/.claude/
-    agents/       Agent definitions (python-code-writer, prompt-writer, ...)
     skills/       Symlinks to ~/.agents/skills/ (or copies if --skip-skills-codex)
     output-styles/  Selectable output styles (compressed, ...)
     settings.json             Permission and hook configuration
     CLAUDE.md                 Global behavioral instructions
     statusline-command.sh     Status line script (needs jq)
-    hooks/skill-guard.sh      Loads coding skills before the first code edit (needs jq)
+    hooks/skill-guard.sh      Reminds Claude to load coding skills when it edits code (needs jq)
 
   ~/.codex/
-    agents/       Custom agent definitions (python-code-writer, prompt-writer, ...)
     config.toml   Codex CLI configuration (--azure for Azure OpenAI)
-    hooks.json    Lifecycle hooks (notification)
     AGENTS.md     Global behavioral instructions
 
-Agents, skills and output styles are installed one entry at
-a time. Other files in those directories are never touched. Each home keeps a
-.just-works-manifest listing the entries it installed; entries that a later
-version no longer ships are removed (after a backup, unless --no-backup).`);
+Skills and output styles are installed one entry at a time. Other files in
+those directories are never touched. Each home keeps a .just-works-manifest
+listing the entries it installed; entries that a later version no longer ships
+are removed (after a backup, unless --no-backup). The manifest also records
+--personal and --azure, and a later run without them uses them again.
+
+An edited settings.json keeps your changes: values you left alone follow the
+shipped file. An edited config.toml is left as it is, and the new version is
+written next to it as config.toml.just-works-new. Files that are symlinks are
+left as they are.`);
 }
 
 // ---------------------------------------------------------------------------
@@ -83,6 +88,8 @@ const args = process.argv.slice(2);
 const flags = {
   personal: false,
   azure: false,
+  defaultMode: false,
+  forceConfig: false,
   dryRun: false,
   claudeOnly: false,
   codexOnly: false,
@@ -97,6 +104,8 @@ for (const arg of args) {
   switch (arg) {
     case '--personal':          flags.personal = true; break;
     case '--azure':             flags.azure = true; break;
+    case '--default':           flags.defaultMode = true; break;
+    case '--force-config':      flags.forceConfig = true; break;
     case '--dry-run':           flags.dryRun = true; break;
     case '--claude-only':       flags.claudeOnly = true; break;
     case '--codex-only':        flags.codexOnly = true; break;
@@ -173,19 +182,34 @@ function listEntries(dir) {
 // Install one entry (a file or a whole skill/agent directory). Only the entry itself is
 // replaced: a directory entry is replaced as a whole so files removed upstream do not linger,
 // and nothing next to it is touched.
+// Returns true when the entry was (or, in a dry run, would be) written.
 function installEntry(src, dest, opts) {
+  if (exists(dest) && !lstatSync(dest).isSymbolicLink() && sameTree(src, dest)) return false;
   if (opts.dryRun) {
     if (exists(dest)) {
       backupIfEnabled(dest, opts);
       warn(`Would replace: ${dest}`);
     }
-    return;
+    return true;
   }
   backupIfEnabled(dest, opts);
   mkdirSync(dirname(dest), { recursive: true });
   // rmSync on a symlink removes the link, not the directory it points to.
   rmSync(dest, { recursive: true, force: true });
   cpSync(src, dest, { recursive: true, filter: copyFilter });
+  return true;
+}
+
+const sameFile = (a, b) => existsSync(a) && existsSync(b) && readFileSync(a).equals(readFileSync(b));
+
+// True when two files, or two directories apart from junk entries, hold the same content.
+function sameTree(a, b) {
+  const aDir = statSync(a).isDirectory();
+  if (aDir !== statSync(b).isDirectory()) return false;
+  if (!aDir) return sameFile(a, b);
+  const names = (dir) => readdirSync(dir).filter((n) => n !== '.DS_Store' && n !== '__pycache__').sort();
+  const an = names(a), bn = names(b);
+  return an.length === bn.length && an.every((n, i) => n === bn[i] && sameTree(join(a, n), join(b, n)));
 }
 
 // Resolve an existing or not-yet-created directory path so relative symlinks
@@ -247,6 +271,14 @@ function installFile(srcFile, destFile, label, opts) {
     warn(`Source not found, skipping: ${srcFile}`);
     return;
   }
+  if (exists(destFile) && lstatSync(destFile).isSymbolicLink()) {
+    info(`Linked, left as it is: ${destFile}`);
+    return;
+  }
+  if (sameFile(srcFile, destFile)) {
+    info(`Unchanged: ${label}`);
+    return;
+  }
   backupIfEnabled(destFile, opts);
   if (opts.dryRun) {
     info(`Would copy: ${srcFile} -> ${destFile}`);
@@ -258,6 +290,91 @@ function installFile(srcFile, destFile, label, opts) {
   }
 }
 
+// Three-way merge of a JSON settings file. `base` is what the installer shipped last time,
+// `mine` is the user's file, `next` is what it ships now. A value the user changed stays, a
+// value the user left alone follows the shipped file, and lists merge as sets, so a rule the
+// user removed stays removed.
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const canon = (v) => JSON.stringify(v, (_, x) => (isObj(x) ? Object.fromEntries(Object.entries(x).sort()) : x));
+const eq = (a, b) => canon(a) === canon(b);
+const has = (list, x) => list.some((y) => eq(x, y));
+function merge3(base, mine, next) {
+  if (isObj(mine) && isObj(next)) {
+    const b = isObj(base) ? base : {};
+    const out = {};
+    for (const k of new Set([...Object.keys(next), ...Object.keys(mine)])) {
+      if (!(k in mine)) { if (!(k in b)) out[k] = next[k]; }
+      else if (!(k in next)) { if (!(k in b) || !eq(b[k], mine[k])) out[k] = mine[k]; }
+      else out[k] = merge3(k in b ? b[k] : null, mine[k], next[k]);
+    }
+    return out;
+  }
+  if (Array.isArray(mine) && Array.isArray(next)) {
+    const b = Array.isArray(base) ? base : [];
+    const kept = mine.filter((x) => !has(b, x) || has(next, x));
+    return [...kept, ...next.filter((x) => !has(b, x) && !has(kept, x))];
+  }
+  return eq(mine, base) ? next : mine;
+}
+
+// The merged text of a JSON settings file, or null when the file is not JSON.
+function mergeSettings(basePath, minePath, nextPath) {
+  if (!minePath.endsWith('.json')) return null;
+  try {
+    const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
+    const base = existsSync(basePath) ? read(basePath) : null;
+    return `${JSON.stringify(merge3(base, read(minePath), read(nextPath)), null, 2)}\n`;
+  } catch {
+    return null;
+  }
+}
+
+// Install settings.json or config.toml without losing the user's edits. <home>/.just-works-base/
+// keeps the version shipped last, which tells an edited file from an untouched one.
+const BASE_DIR_NAME = '.just-works-base';
+function installConfig(srcFile, destFile, label, opts) {
+  const base = join(dirname(destFile), BASE_DIR_NAME, basename(destFile));
+  if (!existsSync(srcFile)) {
+    warn(`Source not found, skipping: ${srcFile}`);
+    return;
+  }
+  if (exists(destFile) && lstatSync(destFile).isSymbolicLink()) {
+    info(`Linked, left as it is: ${destFile}`);
+    return;
+  }
+  let merged;
+  if (opts.forceConfig || !exists(destFile) || sameFile(srcFile, destFile) || sameFile(base, destFile)) {
+    installFile(srcFile, destFile, label, opts);
+  } else if ((merged = mergeSettings(base, destFile, srcFile)) !== null) {
+    if (merged === readFileSync(destFile, 'utf8')) {
+      info(`Unchanged: ${label} (your edited file has the shipped values)`);
+    } else {
+      backupIfEnabled(destFile, opts);
+      if (opts.dryRun) {
+        info(`Would merge: ${label} into ${destFile} (your changes are kept)`);
+      } else {
+        writeFileSync(destFile, merged);
+        info(`Merged: ${label} into ${destFile} (your changes are kept)`);
+      }
+    }
+    if (!existsSync(base)) {
+      warn(`No record of the ${basename(destFile)} installed before, so entries that just-works no longer ships may remain. Run once with --force-config for a clean file.`);
+    }
+  } else if (sameFile(srcFile, base)) {
+    info(`Unchanged: ${label} (kept your edited ${destFile})`);
+  } else if (opts.dryRun) {
+    warn(`Would keep your edited ${destFile} and write the new version to ${destFile}.just-works-new`);
+  } else {
+    copyFileSync(srcFile, `${destFile}.just-works-new`);
+    warn(`Kept your edited ${destFile}. The new version is in ${destFile}.just-works-new`);
+    warn(`Compare them with: diff "${destFile}" "${destFile}.just-works-new"`);
+  }
+  if (!opts.dryRun && !sameFile(srcFile, base)) {
+    mkdirSync(dirname(base), { recursive: true });
+    copyFileSync(srcFile, base);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Manifest: which entries just-works installed into a home directory. Used to remove
 // entries that a later version renamed or deleted, without touching other files.
@@ -266,10 +383,12 @@ const MANIFEST_NAME = '.just-works-manifest';
 
 // Entries shipped by earlier versions, used when a home has no manifest yet.
 const LEGACY_ENTRIES = {
-  claude: ['skills/opus-5-prompting', 'skills/fable-5-prompting', 'skills/gpt-5-6-prompting', 'skills/predictive-ux-evaluation', 'CLAUDE-CHAT.md', 'agents/diagrammer.md',
+  claude: ['skills/opus-5-prompting', 'skills/fable-5-prompting', 'skills/gpt-5-6-prompting', 'skills/predictive-ux-evaluation',
+    'skills/opus-5-6-prompting', 'skills/fable-5-2-prompting', 'skills/gpt-6-prompting', 'skills/gemini-3-prompting', 'CLAUDE-CHAT.md', 'agents/diagrammer.md',
     'agents/ticket-creator.md', 'commands/git-sync.md', 'commands/project-docs.md'],
   codex: ['agents/diagrammer.toml', 'agents/ticket-creator.toml', 'prompts/git-sync.md', 'prompts/project-docs.md'],
-  agents: ['skills/opus-5-prompting', 'skills/fable-5-prompting', 'skills/gpt-5-6-prompting', 'skills/predictive-ux-evaluation'],
+  agents: ['skills/opus-5-prompting', 'skills/fable-5-prompting', 'skills/gpt-5-6-prompting', 'skills/predictive-ux-evaluation',
+    'skills/opus-5-6-prompting', 'skills/fable-5-2-prompting', 'skills/gpt-6-prompting', 'skills/gemini-3-prompting'],
 };
 
 const scopeOf = (entry) => (entry.includes('/') ? entry.split('/')[0] : '.');
@@ -287,9 +406,12 @@ class Manifest {
     this.opts = opts;
     this.added = new Set();
     this.doneScopes = new Set();
+    this.mode = '';
     let raw;
     if (existsSync(this.path)) {
-      raw = readFileSync(this.path, 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+      const lines = readFileSync(this.path, 'utf8').split('\n').map((l) => l.trim());
+      this.mode = (lines.find((l) => l.startsWith('# mode: ')) || '').slice('# mode: '.length);
+      raw = lines.filter((l) => l && !l.startsWith('#'));
     } else {
       raw = LEGACY_ENTRIES[legacyKey];
     }
@@ -298,6 +420,24 @@ class Manifest {
       warn(`Ignoring unsafe manifest entry: ${e}`);
       return false;
     });
+  }
+
+  // This run's flags plus the mode the manifest recorded, so an update without flags keeps
+  // the mode. --default drops the recorded mode. `withAzure` is true where --azure applies.
+  resolveMode(withAzure) {
+    const recorded = flags.defaultMode ? [] : this.mode.split(' ');
+    let personal = flags.personal;
+    let azure = withAzure && flags.azure;
+    if (recorded.includes('personal') && !personal) {
+      personal = true;
+      info('Using --personal from the last install (pass --default to drop it)');
+    }
+    if (withAzure && recorded.includes('azure') && !azure) {
+      azure = true;
+      info('Using --azure from the last install (pass --default to drop it)');
+    }
+    this.mode = [personal && 'personal', azure && 'azure'].filter(Boolean).join(' ') || 'default';
+    return { personal, azure };
   }
 
   // Remove entries of `scope` that an earlier install owned but the current version no longer ships.
@@ -325,14 +465,18 @@ class Manifest {
       return;
     }
     const shipped = listEntries(srcDir);
+    if (!shipped.length) throw new Error(`No entries in ${srcDir}; refusing to prune ${join(this.home, scope)}`);
     this.prune(scope, shipped);
     this.doneScopes.add(scope);
     const destDir = join(this.home, scope);
+    let changed = 0;
     for (const name of shipped) {
-      installEntry(join(srcDir, name), join(destDir, name), this.opts);
+      if (installEntry(join(srcDir, name), join(destDir, name), this.opts)) changed++;
       this.added.add(`${scope}/${name}`);
     }
-    info(`${this.opts.dryRun ? 'Would install' : 'Installed'}: ${shipped.length} ${label} entries -> ${destDir}/`);
+    info(this.opts.dryRun
+      ? `Would install: ${shipped.length} ${label} entries -> ${destDir}/ (${changed} would change)`
+      : `Installed: ${shipped.length} ${label} entries -> ${destDir}/ (${changed} changed)`);
   }
 
   // Symlink every entry of srcDir from <targetDir>/<name> into <home>/<scope>/<name>
@@ -343,6 +487,7 @@ class Manifest {
       return;
     }
     const shipped = listEntries(srcDir);
+    if (!shipped.length) throw new Error(`No entries in ${srcDir}; refusing to prune ${join(this.home, scope)}`);
     this.prune(scope, shipped);
     this.doneScopes.add(scope);
     const destDir = join(this.home, scope);
@@ -371,7 +516,9 @@ class Manifest {
     }
     mkdirSync(this.home, { recursive: true });
     const tmp = `${this.path}.tmp`;
-    writeFileSync(tmp, `# Entries installed by just-works, relative to this directory. Do not add your own files.\n${[...all].sort().join('\n')}\n`);
+    const mode = this.mode ? `# mode: ${this.mode}\n` : '';
+    const entries = [...all].sort().map((entry) => `${entry}\n`).join('');
+    writeFileSync(tmp, `# Entries installed by just-works, relative to this directory. Do not add your own files.\n${mode}${entries}`);
     renameSync(tmp, this.path);
   }
 }
@@ -441,7 +588,7 @@ async function main() {
     console.log();
   }
 
-  const opts = { backupDir: BACKUP_DIR, doBackup, dryRun: flags.dryRun };
+  const opts = { backupDir: BACKUP_DIR, doBackup, dryRun: flags.dryRun, forceConfig: flags.forceConfig };
 
   const wantClaudeSkills = !flags.codexOnly && !flags.skipSkillsClaude;
   const wantCodexSkills  = !flags.claudeOnly && !flags.skipSkillsCodex;
@@ -465,7 +612,8 @@ async function main() {
     if (!flags.codexOnly) {
       console.log(`${BOLD}Claude Code${NC}`);
       const claude = new Manifest(CLAUDE_HOME, 'claude', opts);
-      claude.syncScope('agents', join(PACKAGE_ROOT, '.claude', 'agents'), 'agent');
+      // just-works shipped writer agents until 1.2.0.
+      claude.retireScope('agents');
       if (!flags.skipSkillsClaude) {
         if (useAgentsHub) {
           claude.syncScopeLinks('skills', stage, join(AGENTS_HOME, 'skills'), 'skill');
@@ -479,17 +627,17 @@ async function main() {
       claude.syncScope('output-styles', join(PACKAGE_ROOT, '.claude', 'output-styles'), 'output style');
 
       if (!flags.skipConfig) {
-        if (flags.personal) {
-          installFile(join(PACKAGE_ROOT, '.claude', 'settings.json'),         join(CLAUDE_HOME, 'settings.json'), 'settings.json (personal)', opts);
+        if (claude.resolveMode(false).personal) {
+          installConfig(join(PACKAGE_ROOT, '.claude', 'settings.json'),         join(CLAUDE_HOME, 'settings.json'), 'settings.json (personal)', opts);
         } else {
-          installFile(join(PACKAGE_ROOT, '.claude', 'settings.json.default'), join(CLAUDE_HOME, 'settings.json'), 'settings.json (default)',  opts);
+          installConfig(join(PACKAGE_ROOT, '.claude', 'settings.json.default'), join(CLAUDE_HOME, 'settings.json'), 'settings.json (default)',  opts);
         }
       } else {
         info('Skipping settings.json (--skip-config)');
         migrateRtkHook(join(CLAUDE_HOME, 'settings.json'), opts);
       }
 
-      installFile(join(PACKAGE_ROOT, 'CLAUDE.md'), join(CLAUDE_HOME, 'CLAUDE.md'), 'CLAUDE.md', opts);
+      installFile(join(PACKAGE_ROOT, 'instructions', 'claude-global.md'), join(CLAUDE_HOME, 'CLAUDE.md'), 'CLAUDE.md', opts);
       installFile(join(PACKAGE_ROOT, '.claude', 'hooks', 'skill-guard.sh'), join(CLAUDE_HOME, 'hooks', 'skill-guard.sh'), 'hooks/skill-guard.sh', opts);
       // Scope "." holds the chat prompt file that earlier versions installed in the home dir.
       claude.retireScope('.');
@@ -506,28 +654,28 @@ async function main() {
     if (!flags.claudeOnly) {
       console.log(`${BOLD}Codex${NC}`);
       const codex = new Manifest(CODEX_HOME, 'codex', opts);
-      codex.syncScope('agents', join(PACKAGE_ROOT, '.codex', 'agents'), 'agent');
+      // just-works shipped writer agents until 1.2.0.
+      codex.retireScope('agents');
       codex.retireScope('prompts');
-      codex.save();
 
       if (flags.skipSkillsCodex) {
         info('Skipping Codex skills (--skip-skills-codex)');
       }
 
       if (!flags.skipConfig) {
+        const { personal, azure } = codex.resolveMode(true);
         const azureDir = join(PACKAGE_ROOT, '.codex', 'config', 'azure');
-        const configSrc = flags.azure
-          ? (flags.personal ? join(azureDir, 'config.toml') : join(azureDir, 'config.toml.default'))
-          : (flags.personal ? join(PACKAGE_ROOT, '.codex', 'config.toml') : join(PACKAGE_ROOT, '.codex', 'config.toml.default'));
-        const configLabel = `config.toml (${flags.azure ? 'azure, ' : ''}${flags.personal ? 'personal' : 'default'})`;
-        installFile(configSrc, join(CODEX_HOME, 'config.toml'), configLabel, opts);
-
-        installFile(join(PACKAGE_ROOT, '.codex', 'hooks.json'), join(CODEX_HOME, 'hooks.json'), 'hooks.json', opts);
+        const configSrc = azure
+          ? (personal ? join(azureDir, 'config.toml') : join(azureDir, 'config.toml.default'))
+          : (personal ? join(PACKAGE_ROOT, '.codex', 'config.toml') : join(PACKAGE_ROOT, '.codex', 'config.toml.default'));
+        const configLabel = `config.toml (${azure ? 'azure, ' : ''}${personal ? 'personal' : 'default'})`;
+        installConfig(configSrc, join(CODEX_HOME, 'config.toml'), configLabel, opts);
       } else {
-        info('Skipping config.toml and hooks.json (--skip-config)');
+        info('Skipping config.toml (--skip-config)');
       }
 
-      installFile(join(PACKAGE_ROOT, 'AGENTS.md'), join(CODEX_HOME, 'AGENTS.md'), 'AGENTS.md', opts);
+      installFile(join(PACKAGE_ROOT, 'instructions', 'codex-global.md'), join(CODEX_HOME, 'AGENTS.md'), 'AGENTS.md', opts);
+      codex.save();
       console.log();
     }
   } finally {
