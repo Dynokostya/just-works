@@ -1,15 +1,28 @@
-# Gemini 3.x Jinja Prompt Patterns
+# Jinja Prompt Patterns
 
-Templates for prompts rendered with Jinja. Each follows the layout in SKILL.md: rules first, examples and context next, the task last.
+Templates for prompts rendered with Jinja, for any vendor's model.
 
 ## Contents
 
+- Conventions and syntax check
 - Few-shot classification
 - Classification with a confidence field
 - JSON output without an enforced schema
 - Multi-source synthesis
 - Prompt chains
 - Reasoning task
+
+## Conventions and syntax check
+
+- Set defaults at the top of the file, as in `{% set tone = tone | default("plain") %}`, because `{% set tone = "plain" %}` overwrites the value that the caller passes. Mark sections with `{# #}` comments, which do not reach the model.
+- Put long source text before the question, because models answer better when the question comes last.
+- Use one kind of delimiter for inserted content throughout a template, such as an XML tag around each document.
+- Make examples show the exact output you want, because the model copies them.
+- Parse the template after each edit:
+
+```bash
+python3 -c "import jinja2, sys; jinja2.Environment().parse(open(sys.argv[1]).read())" template.j2
+```
 
 ## Few-shot classification
 
@@ -111,7 +124,7 @@ Aggregation: "Given the section summaries above, write a unified executive summa
 
 ## Reasoning task
 
-Keep it short and rely on `thinking_level`.
+Keep the prompt short. How deeply a model reasons is a setting of the request, such as an effort or thinking level.
 
 ```jinja
 {{ question }}
@@ -119,10 +132,10 @@ Keep it short and rely on `thinking_level`.
 Provide your analysis and final answer.
 ```
 
-When the answer must include visible reasoning:
+When the reader needs to see what the answer rests on, ask for a short explanation. Current Claude models can refuse a request to show their reasoning step by step.
 
 ```jinja
 {{ question }}
 
-Show your reasoning step by step, then provide your final answer.
+Give your final answer, and explain in a few sentences which facts it rests on.
 ```
