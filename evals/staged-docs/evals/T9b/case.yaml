@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: T9b
+description: "apply-and-mark. Round r2-support is open, the feedback is saved and the author agrees with all three points and picks apply-and-mark. The skill snapshots the document before editing, applies the changes, builds the changes page, records the decisions and lists its own extra decisions for the author to check."
+context:
+  scaffold_script: fixture.sh

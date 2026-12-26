@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: T10
+description: "non-process-report. A short report from two sources, for one reader who decides. The skill proposes structures that fit a report (findings first, recommendations), with no process overview diagram and no step for decision owners or roles, writes NOTES.md at stage start, and writes nothing in docs/."
+context:
+  scaffold_script: fixture.sh
