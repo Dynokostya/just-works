@@ -5,7 +5,7 @@ description: Apply when writing or editing C# (.cs) files. Behavioral correction
 
 # C# Coding
 
-Project conventions override these defaults. Read 2-3 nearby files first, and check the project's own target in the `.csproj`: `TargetFramework`, `LangVersion`, nullable setting, analyzer config. Use only language and library features that target supports (C# 13 needs .NET 9, C# 14 needs .NET 10).
+Project conventions override these defaults. Read 2-3 nearby files first, and check the project's own target in the `.csproj`: `TargetFramework`, `LangVersion`, nullable setting, analyzer config. Use only language and library features that target supports (C# 13 needs .NET 9, C# 14 needs .NET 10, C# 15 needs .NET 11).
 
 ## Never rules
 
@@ -13,7 +13,7 @@ Project conventions override these defaults. Read 2-3 nearby files first, and ch
 - **Never `throw ex`.** It resets the stack trace. Use `throw;`, or wrap with an inner exception: `throw new XException("msg", ex)`.
 - **Never use `DateTime.Now` for stored or compared timestamps.** It is server-local time and breaks across time zones and DST. Take time from an injected `TimeProvider` (.NET 8+) so tests can control it; otherwise use `DateTimeOffset.UtcNow` or `DateTime.UtcNow`. Local time is for display only.
 - **Never `async void`** except event handlers. It cannot be awaited and its exceptions crash the process.
-- **Never block on a task** with `.Result`, `.Wait()`, or `.GetAwaiter().GetResult()`. It deadlocks in UI and ASP.NET Core contexts. Use `await`. If a synchronous caller truly cannot be made async, `Task.Run(() => MethodAsync()).GetAwaiter().GetResult()` avoids the deadlock (the work runs on a thread-pool thread with no `SynchronizationContext`); add a comment saying why.
+- **Never block on a task** with `.Result`, `.Wait()`, or `.GetAwaiter().GetResult()`. It deadlocks in UI and classic ASP.NET code, which run on a `SynchronizationContext`, and starves the thread pool in ASP.NET Core, which has none. Use `await`. If a synchronous caller in UI or classic ASP.NET code truly cannot be made async, `Task.Run(() => MethodAsync()).GetAwaiter().GetResult()` avoids the deadlock (the work runs on a thread-pool thread with no `SynchronizationContext`); add a comment saying why. In ASP.NET Core it only takes a second thread while the request thread still blocks.
 - **Never use `Random` for tokens, keys, or session IDs.** Use `RandomNumberGenerator.GetBytes()` / `GetInt32()`.
 - **Never concatenate or interpolate values into SQL.** Use parameters (`SqlCommand.Parameters` or the ORM's parameterization).
 - **Avoid mutable `static` fields** that hold request or user state; they are shared across threads. Use DI, `IOptions<T>`, or a thread-safe type (`ConcurrentDictionary`, `Lock`-guarded state). Constants, `static readonly` values, and lazily built immutable caches are fine.
@@ -74,4 +74,4 @@ Use `ILogger<T>` with message templates and named placeholders, never string int
 
 ## Testing
 
-Match the project's test runner (xUnit, NUnit, MSTest) and mocking library. Mock external HTTP APIs, databases, and anything with side effects or cost; use real instances for pure logic and value objects. Test behavior (return values, observable side effects), not internals. Rewrite or delete a test that would still pass if the code under test returned `default`, because it checks nothing.
+Match the project's test runner (xUnit, NUnit, MSTest) and mocking library. Mock external HTTP APIs, databases, and anything with side effects or cost; use real instances for pure logic and value objects. Test behavior (return values, observable side effects), not internals. Report a test that would still pass if the code under test returned `null`, because it checks nothing. Rewrite it when the task covers that test, and do not delete tests the task did not ask about.

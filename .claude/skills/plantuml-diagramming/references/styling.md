@@ -12,18 +12,18 @@ title Styled Sequence Diagram
     sequenceDiagram {
         actor {
             BackgroundColor #E8F5E9
-            BorderColor #2E7D32
+            LineColor #2E7D32
         }
         participant {
             BackgroundColor #E3F2FD
-            BorderColor #1565C0
+            LineColor #1565C0
         }
         arrow {
             LineColor #333333
         }
         note {
             BackgroundColor #FFF9C4
-            BorderColor #F9A825
+            LineColor #F9A825
         }
     }
 </style>
@@ -33,6 +33,8 @@ participant "Order Service" as OS
 ...
 @enduml
 ```
+
+Borders are set with `LineColor`. `BorderColor` is the `skinparam` name; inside `<style>` it is ignored without an error.
 
 ## Built-in themes
 
@@ -52,7 +54,7 @@ Common themes: `cerulean`, `plain`, `sketchy-outline`, `aws-orange`, `mars`, `mi
 
 - Named colors: `Red`, `LightBlue`, `DarkGreen`
 - Hex: `#FF5733`, `#2196F3`
-- Gradients: `#White/#LightBlue` (top to bottom)
+- Gradients: `#White-LightBlue` (top to bottom), `#White|LightBlue` (left to right), `#White/LightBlue` (diagonal). Only the first color takes a `#`.
 
 ## Layout direction
 

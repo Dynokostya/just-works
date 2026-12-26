@@ -80,9 +80,6 @@ project starts 2026-01-05
 [Testing] starts at [Backend Development]'s end
 [Deployment] starts at [Testing]'s end
 
-[Design Phase] is colored in LightBlue
-[Deployment] is colored in LightGreen
-
 @endgantt
 ```
 
