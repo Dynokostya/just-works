@@ -99,7 +99,7 @@ HTTP/1.1 202 Accepted
 Webhooks need retried delivery, signature verification, and idempotent processing.
 
 - **Signature:** compute HMAC-SHA256 over `{timestamp}.{raw_body}` with the endpoint secret and send both, for example `X-Webhook-Signature: t=1614682800,v1=<hex>`. The receiver recomputes the HMAC over the raw bytes, compares in constant time, and rejects timestamps older than about 5 minutes to stop replays.
-- **Receiver:** return 2xx immediately and process asynchronously. Store processed event IDs for deduplication. Return 4xx for permanent errors (stops retries) and 5xx for transient ones (triggers retries).
+- **Receiver:** return 2xx immediately and process asynchronously. Store processed event IDs for deduplication. Return 5xx for transient errors to get a retry. Do not rely on 4xx to stop retries: Stripe, for example, retries every response outside 2xx for up to three days. Acknowledge an event that you will never process with 2xx, and log it.
 
 ## File uploads
 

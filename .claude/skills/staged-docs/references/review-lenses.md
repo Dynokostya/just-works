@@ -38,8 +38,7 @@ Write your findings to <round folder>/findings/<lens>.md, one block per finding:
 - Text: the exact text, quoted
 - Problem: what goes wrong for the reader
 - Source: the file:line or link that shows the problem, or "none"
-Then reply with a summary of at most five lines: the number of findings and the
-most serious ones.
+Then reply with a short summary: the number of findings and the most serious ones.
 ```
 
 ## Lens: reader

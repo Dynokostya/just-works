@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
       "Bash(cd:*)",
@@ -19,47 +20,49 @@
       "Bash(echo:*)"
     ],
     "deny": [
-      "Read(**/.env)",
-      "Read(**/*.pem)",
-      "Read(**/*.key)",
-      "Read(**/*.p12)",
-      "Read(**/*.pfx)",
-      "Read(**/*.jks)",
-      "Read(**/.netrc)",
-      "Read(**/.pgpass)",
-      "Read(**/.aws/*)",
-      "Read(**/.gcp/*)",
-      "Read(**/service-account*.json)",
-      "Read(**/.azure/*)",
-      "Read(**/terraform.tfvars)",
-      "Read(**/*.tfstate)",
-      "Read(**/*.tfstate.*)",
-      "Read(**/.ssh/*)",
-      "Read(**/.gnupg/*)",
+      "Read(//**/.env)",
+      "Read(**/.env.*)",
+      "Read(!**/.env.example)",
+      "Read(!**/.env.sample)",
+      "Read(!**/.env.template)",
+      "Read(//**/.env.local)",
+      "Read(//**/.env.production)",
+      "Read(//**/.envrc)",
+      "Read(//**/*.pem)",
+      "Read(//**/*.key)",
+      "Read(//**/*.p12)",
+      "Read(//**/*.pfx)",
+      "Read(//**/*.jks)",
+      "Read(//**/.netrc)",
+      "Read(//**/.pgpass)",
+      "Read(//**/.npmrc)",
+      "Read(//**/.pypirc)",
+      "Read(//**/.git-credentials)",
+      "Read(//**/.htpasswd)",
+      "Read(//**/service-account*.json)",
+      "Read(//**/*.tfvars)",
+      "Read(//**/*.tfstate)",
+      "Read(//**/*.tfstate.*)",
+      "Read(//**/.ssh/**)",
+      "Read(//**/.gnupg/**)",
+      "Read(//**/.aws/**)",
+      "Read(//**/.azure/**)",
+      "Read(//**/.gcp/**)",
+      "Read(//**/.config/gcloud/**)",
+      "Read(//**/.config/gh/hosts.yml)",
+      "Read(//**/.credentials.json)",
+      "Read(//**/.codex/auth.json)",
       "Read(**/*.sqlite)",
       "Read(**/*.db)",
-      "Read(**/.htpasswd)",
       "Read(**/package-lock.json)",
       "Read(**/pnpm-lock.yaml)",
       "Read(**/yarn.lock)",
       "Read(**/Cargo.lock)",
       "Read(**/poetry.lock)",
       "Read(**/uv.lock)",
-      "Read(**/node_modules/**)",
-      "Read(**/dist/**)",
-      "Read(**/build/**)",
       "Read(**/.next/**)",
-      "Read(**/target/**)",
-      "Read(**/coverage/**)",
       "Read(**/*.min.js)",
-      "Read(**/*.map)",
-      "Read(~/.ssh/**)",
-      "Read(~/.aws/**)",
-      "Read(~/.gcp/**)",
-      "Read(~/.azure/**)",
-      "Read(~/.gnupg/**)",
-      "Read(~/.netrc)",
-      "Read(~/.pgpass)"
+      "Read(**/*.map)"
     ],
     "defaultMode": "bypassPermissions"
   },
@@ -69,6 +72,7 @@
   "plansDirectory": "./.claude/plans",
   "outputStyle": "Compressed",
   "bashOutputMaxChars": 128000,
+  "bashEditDiffEnabled": true,
   "modelSettings": {
     "claude-fable-5-2": {
       "effortLevel": "xhigh"
@@ -88,7 +92,8 @@
   },
   "attribution": {
     "commit": "",
-    "pr": ""
+    "pr": "",
+    "sessionUrl": false
   },
   "awaySummaryEnabled": false,
   "idleCompaction": false,
@@ -101,26 +106,33 @@
     "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
     "CLAUDE_STREAM_IDLE_TIMEOUT_MS": "1800000",
     "API_TIMEOUT_MS": "1800000",
-    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "3",
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "5",
+    "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "5",
     "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"
   },
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/skill-guard.sh\"",
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
         "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "rtk hook claude"
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.claude/hooks/skill-guard.sh"
+            "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/skill-guard.sh\"",
+            "timeout": 10,
+            "onFailure": "continue"
           }
         ]
       }
@@ -139,6 +151,6 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "bash ~/.claude/statusline-command.sh"
+    "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/statusline-command.sh\""
   }
 }

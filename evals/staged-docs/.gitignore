@@ -1,0 +1,7 @@
+# Written by run.sh and claude plugin eval.
+skills/
+results*.json
+evals/results/
+codex-out/
+*.log
+__pycache__/

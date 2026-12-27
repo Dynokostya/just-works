@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: T5b
+description: 'resume-continue. Same state as T5a; ''continue'' drafts piece 3''s text into docs/review.md, leaves pieces 1 and 2 alone, records piece 3 as drafted and stops before piece 4.'
+context:
+  scaffold_script: fixture.sh

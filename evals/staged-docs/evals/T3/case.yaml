@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: T3
+description: 'no-added-claims. Author-led piece 2 ''Triage'' is shaped (diagram approved, in docs/triage.md); the author''s view in inputs/piece-2.md is silent on who triages and how severity is set. ''continue'' drafts the text with no unmarked claims about those gaps and no job titles, and asks numbered questions about them.'
+context:
+  scaffold_script: fixture.sh

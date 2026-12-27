@@ -31,7 +31,7 @@ it("opens the dialog", async () => {
 
 ## jsdom gaps
 
-jsdom implements `PointerEvent` but not `ResizeObserver`, pointer capture (`hasPointerCapture`, `releasePointerCapture`), or `scrollIntoView`. Components that call them (Select, Sheet, Drawer, Resizable) throw until the test setup stubs them:
+jsdom implements `PointerEvent` but not `ResizeObserver` or `scrollIntoView`, and versions before 31.1 also lack pointer capture (`hasPointerCapture`, `releasePointerCapture`). Components that call a missing method (Select, Sheet, Drawer, Resizable) throw until the test setup stubs it:
 
 ```ts
 globalThis.ResizeObserver ??= class {

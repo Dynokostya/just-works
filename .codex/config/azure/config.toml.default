@@ -12,5 +12,8 @@ base_url = "https://<your-resource-name>.openai.azure.com/openai/v1"
 env_key = "AZURE_OPENAI_API_KEY"
 wire_api = "responses"
 
+[shell_environment_policy.filters]
+"AZURE_OPENAI_API_KEY" = "exclude"
+
 [tui]
 status_line = ["model-with-reasoning", "git-branch", "context-remaining"]

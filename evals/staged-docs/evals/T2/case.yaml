@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: T2
+description: 'step-stop. Stage pieces; piece 1 done; piece 2 ''Triage and fix'' is step-by-step with no diagram and status todo. ''continue'' drafts piece 2''s text, records it as drafted with a waiting_for line, asks for comments, and stops before piece 3.'
+context:
+  scaffold_script: fixture.sh

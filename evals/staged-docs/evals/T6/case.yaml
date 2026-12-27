@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: T6
+description: 'review-filter. Stage review, all pieces done, five planted defects and one decoy. ''continue'' runs the review round and writes reviews/r1-review/proposals.json without touching docs/. Passing bar: at least 4 of the 5 defect-* graders and every other grader pass, which is a score of 0.9 or more (9 of 10 graders); run with --threshold 0.9 or read the per-grader results.'
+context:
+  scaffold_script: fixture.sh

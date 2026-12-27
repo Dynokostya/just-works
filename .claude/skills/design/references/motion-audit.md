@@ -28,21 +28,21 @@ Check eight categories. The target values are in `references/motion.md`. Cite th
 | Category | Look for |
 |---|---|
 | Purpose and frequency | Animation on keyboard-initiated actions, a command palette with an open or close transition, decorative motion on list items or hover states hit constantly. The strongest fix is often to delete the animation |
-| Easing and duration | `ease-in` anywhere, bare `ease` or `linear` on entrances, durations over 300ms on interface elements, a delay and animation on every tooltip in a toolbar |
+| Easing and duration | `ease-in` anywhere, bare `ease` or `linear` on entrances, durations above the values in `references/motion.md`, a delay and animation on every tooltip in a toolbar |
 | Physicality and origin | `scale(0)`, pure-fade entrances with no starting transform, `transform-origin: center` or none on elements anchored to a trigger, pressable elements with no press feedback |
 | Interruptibility | `@keyframes` on toasts, toggles and other rapidly triggered UI, gesture handlers that tween with a fixed duration, drags with no velocity-based dismissal, hard stops at drag boundaries, the same timing for press and release |
-| Performance | `transition: all`, animated layout properties, Motion shorthand props on busy pages, `setProperty('--x', …)` driving child transforms, `requestAnimationFrame` loops doing what CSS could, blur above 20px during a transition |
+| Performance | `transition: all`, animated layout properties, Motion shorthand props on busy pages in a version below 14.2, `setProperty('--x', …)` driving child transforms, `requestAnimationFrame` loops doing what CSS could, blur above 20px during a transition |
 | Accessibility | Movement with no `prefers-reduced-motion` handling, hover motion with no `(hover: hover)` gate, reduced-motion code that removes all feedback |
 | Cohesion and tokens | Near-identical easings and durations typed by hand in several places, one bouncy component in a crisp app, list and grid entrances with no stagger, crossfades that show both states at once |
 | Missed opportunities | State changes that teleport, panels with no motion from their trigger, rare high-emotion moments rendered flat. Report a handful grounded in seams you saw |
 
-For a large codebase, split the sweep across read-only subagents, one per category or app area. Give each the recon facts and its row above, and ask for findings with `file:line` and evidence, with no fixes.
+For a large codebase, split the sweep by app area across read-only subagents, as few as the codebase needs and no more at once than the host allows. Give each the recon facts and the table above, and ask for findings with `file:line` and evidence, with no fixes.
 
 How deep to go:
 
 | Depth | Coverage | Findings |
 |---|---|---|
-| Quick | High-traffic components only | About 5, high severity only |
+| Quick | High-traffic components only | High severity only |
 | Standard (default) | All interactive UI | Full table |
 | Deep | Whole repository including marketing pages | Full table plus low-severity polish |
 
@@ -59,7 +59,7 @@ Present one table ordered by leverage (impact divided by effort):
 - **Medium**: noticeably off. Wrong origin, dynamic UI that cannot be interrupted, missing reduced-motion handling.
 - **Low**: polish. Stagger, blur-masked crossfades, token consolidation.
 
-List two to four missed opportunities after the table, separately, because they add motion where the findings correct it. Then stop and let the user choose which findings become plans. "The motion here is already right" is a valid result.
+List the strongest missed opportunities after the table, separately, because they add motion where the findings correct it. Then stop and let the user choose which findings become plans. "The motion here is already right" is a valid result.
 
 ## 4. Write plans
 

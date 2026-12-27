@@ -310,13 +310,16 @@ function section(s, at, ctx) {
   renderBlocks(s.blocks, `${at}blocks`, ctx, ctx.textW, push);
 }
 
-function styles() {
+function styles(language) {
   const ps = (id, name, run, paragraph, basedOn = 'Normal') => ({ id, name, basedOn, next: 'Normal', quickFormat: true, run, paragraph });
   const labelRun = { size: 16, bold: true, color: C.accent, allCaps: true, characterSpacing: 16 };
   const labelSpacing = { before: 200, after: 60 };
   return {
     default: {
-      document: { run: { font: 'Arial', size: 20, color: C.ink }, paragraph: { spacing: { after: 100, line: 276 } } },
+      document: {
+        run: { font: 'Arial', size: 20, color: C.ink, language: language && { value: language, eastAsia: language } },
+        paragraph: { spacing: { after: 100, line: 276 } },
+      },
       title: { run: { size: 56, bold: true, color: C.ink }, paragraph: { spacing: { after: 80 } } },
       heading1: {
         run: { size: 32, bold: true, color: C.ink },
@@ -391,6 +394,7 @@ function validate(doc) {
   reqArray(doc, 'intro', '');
   reqArray(doc, 'sections', '');
   if (doc.orientation && !['landscape', 'portrait'].includes(doc.orientation)) fail('orientation must be "landscape" or "portrait"');
+  if (doc.language && !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(doc.language)) fail('language must be a language tag such as "en-GB"');
   if (doc.terms != null && !Array.isArray(doc.terms)) fail('terms must be an array');
   doc.sections.forEach((s, i) => {
     const at = `sections[${i}].`;
@@ -449,7 +453,7 @@ async function main() {
     description: plain(doc.intro[0]),
     creator: 'business-documentation',
     lastModifiedBy: 'business-documentation',
-    styles: styles(),
+    styles: styles(doc.language),
     numbering: numbering(ctx.legendStarts),
     sections: ctx.sections.map((s) => ({
       properties: { page, type: s.type, column: s.column },

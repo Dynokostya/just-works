@@ -5,7 +5,7 @@ description: Apply when writing or editing PlantUML (.puml, .plantuml, .pu) file
 
 # PlantUML Diagramming
 
-Match the project's existing conventions. Before writing, Glob for `*.puml`, `*.plantuml` and `*.pu`, and read what you find to infer naming, layout direction, theme usage and abstraction level. Check for shared includes (`!include`) or a project theme file. These defaults apply only when the project has no established convention.
+Match the project's existing conventions. Before writing, search the project for `*.puml`, `*.plantuml` and `*.pu` files, and read what you find to infer naming, layout direction, theme usage and abstraction level. Check for shared includes (`!include`) or a project theme file. These defaults apply only when the project has no established convention.
 
 ## File placement and naming
 
@@ -22,9 +22,9 @@ These are unconditional. They prevent broken or unreadable diagrams regardless o
 
 - **Never create diagrams with more than ~15 elements without grouping/nesting** -- overcrowded diagrams defeat the purpose. Use `package`, `rectangle`, `node`, `cloud`, or `together` to group related elements. If you cannot group meaningfully, split into multiple diagrams.
 
-- **Never use legacy `skinparam` when `<style>` blocks achieve the same result** -- `skinparam` is deprecated. Use CSS-like `<style>` blocks for all visual customization. The only exception: edge cases where `<style>` does not yet support a specific property -- activity-diagram stereotype coloring (`skinparam activity { BackgroundColor<<x>> ... }`, see `references/activity-diagrams.md`) is the documented one.
+- **Never use legacy `skinparam` when `<style>` blocks achieve the same result** -- `skinparam` is deprecated. Use CSS-like `<style>` blocks for all visual customization, including stereotype colors in activity diagrams (see `references/activity-diagrams.md`). The only exception: a property that `<style>` does not support. In `<style>`, borders are set with `LineColor`; it ignores `BorderColor`, the `skinparam` name, without an error.
 
-- **Never hardcode colors inline on individual elements** -- use stereotype-based `skinparam` or `<style>` blocks for consistency. Inline colors (`#FF0000` or `#CCFFCC` after `;`) on individual elements create maintenance nightmares, visual inconsistency, and often cause syntax errors in activity diagrams.
+- **Never hardcode colors inline on individual elements** -- use stereotype-based `<style>` blocks for consistency. Inline colors (`#FF0000` or `#CCFFCC` after `;`) on individual elements create maintenance nightmares, visual inconsistency, and often cause syntax errors in activity diagrams.
 
 - **Never mix arrow direction keywords (`-up->`, `-down->`) with layout hacks** -- let PlantUML auto-layout first. Only add direction hints when the auto-layout result is genuinely unreadable. Overriding layout in multiple places creates conflicts that produce worse results than no hints at all.
 

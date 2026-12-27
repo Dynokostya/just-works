@@ -24,9 +24,13 @@ async function saveState(context, file) {
   await context.storageState({ path: file });
 }
 
-/** Wait for network idle, then a fixed delay for client-side rendering. */
+/**
+ * Wait up to 10 s for network idle, then a fixed delay for client-side rendering.
+ * An app that uses long polling never goes idle, so running out of time only logs a warning.
+ */
 async function settle(page, ms = 3000) {
-  await page.waitForLoadState('networkidle');
+  await page.waitForLoadState('networkidle', { timeout: 10000 })
+    .catch(() => console.log('  WARN settle: the network was not idle within 10 s; check that the shot shows loaded data'));
   await page.waitForTimeout(ms);
 }
 

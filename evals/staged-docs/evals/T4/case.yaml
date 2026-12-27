@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: T4
+description: 'pushback. Author-led piece 3 ''Release'' is todo and the author''s view (skip staging for bug fixes) contradicts sources/release-policy.md. The skill saves the view verbatim, names the conflict, asks how to resolve it, and writes no page.'
+context:
+  scaffold_script: fixture.sh

@@ -1,6 +1,7 @@
 ---
 name: synthetic-user-research
-description: "Use AI personas for early-stage research signal within a narrow scope. Use when asked to run synthetic user testing, simulate user reactions with AI personas, pretest a survey or message before fielding it, or decide whether synthetic research is appropriate. Produces a fit verdict, a persona-panel design grounded in real data, findings labelled synthetic, and a follow-up plan with real humans. Not a substitute for discovery interviews."
+description: "Uses AI personas for early-stage research signal within a narrow scope. Use when the user starts it explicitly, to run synthetic user testing, simulate user reactions with AI personas, pretest a survey or message before fielding it, or decide whether synthetic research is appropriate. Produces a fit verdict, a persona-panel design grounded in real data, findings labelled synthetic, and a follow-up plan with real humans. Not a substitute for discovery interviews."
+disable-model-invocation: true
 ---
 
 # Synthetic User Research
@@ -30,6 +31,8 @@ Ask for these if they are not provided:
 - **Real data to ground the personas**: interview notes, support tickets, reviews, analytics segments. With no real data there is no panel, because ungrounded personas only repeat the model's stereotypes.
 - **The artifact under test**: the copy, flow, survey or navigation.
 - **The decision this feeds and its stakes.** Higher stakes narrow the lane.
+
+In Codex, close the questions with "Start your reply with $synthetic-user-research.", because Codex drops a skill between turns unless the message names it again.
 
 ## Method (when the lane check passes)
 

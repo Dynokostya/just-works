@@ -108,18 +108,23 @@ Animate the backdrop's opacity alongside it so they read as one surface.
 
 ```css
 .drawer {
-  transform: translateY(0);
+  transform: translateY(var(--drawer-swipe-movement-y, 0px));
   transition: transform 500ms var(--ease-drawer);
 }
 
-.drawer[data-closed] {
+.drawer[data-swiping] {
+  transition-duration: 0ms;
+}
+
+.drawer[data-starting-style],
+.drawer[data-ending-style] {
   transform: translateY(100%);
 }
 ```
 
-This is how Vaul hides a drawer before animating it in.
+Base UI sets the starting and ending attributes on every popup. Its Drawer component also handles the swipe: while the user drags, it sets `data-swiping` and the `--drawer-swipe-movement-y` offset.
 
-Add drag and it becomes a gesture problem — see **Drag to dismiss** below.
+Without that component, drag is a gesture problem: see **Drag to dismiss** below.
 
 ---
 
@@ -173,9 +178,7 @@ For a list or grid the user sees occasionally — not for a list they scroll pas
 
 ```css
 .item {
-  opacity: 0;
-  transform: translateY(8px);
-  animation: fadeIn 300ms var(--ease-out) forwards;
+  animation: fadeIn 300ms var(--ease-out) backwards;
 }
 
 .item:nth-child(2) { animation-delay: 50ms; }
@@ -183,12 +186,14 @@ For a list or grid the user sees occasionally — not for a list they scroll pas
 .item:nth-child(4) { animation-delay: 150ms; }
 
 @keyframes fadeIn {
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
 ```
+
+The item is visible at rest, and `backwards` hides it only until its turn. An item hidden in its own rule stays hidden when reduced motion replaces the animation.
 
 Stagger is decorative — it must never block interaction while it plays.
 
@@ -240,17 +245,17 @@ The text and background change together, in perfect sync, because they're one el
 Marketing surfaces only. Don't do this to functional UI a user visits daily.
 
 ```css
-.reveal {
+.reveal-ready .reveal > * {
   clip-path: inset(0 0 100% 0);
   transition: clip-path 600ms var(--ease-in-out);
 }
 
-.reveal[data-visible] {
+.reveal-ready .reveal[data-visible] > * {
   clip-path: inset(0 0 0 0);
 }
 ```
 
-Trigger with `IntersectionObserver`, or Motion's `useInView` with `{ once: true, margin: "-100px" }`. Fire it once — re-animating on every scroll-by is an interface fighting its reader.
+Add `reveal-ready` to `<html>` from the script that sets up the observer, so that the content stays visible if that script fails. Observe the `.reveal` wrapper, which is not clipped itself: Chrome counts an element's own `clip-path`, so with the margin below, or with a threshold above 0, a fully clipped element never intersects. Trigger with `IntersectionObserver`, or Motion's `useInView` with `{ once: true, margin: "-100px" }`. Fire it once — re-animating on every scroll-by is an interface fighting its reader.
 
 ---
 

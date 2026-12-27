@@ -77,24 +77,28 @@ stop
 
 ## Coloring activity steps with stereotypes
 
-To highlight specific paths (e.g., desired flow, error paths, regeneration vs new), use **stereotypes with skinparam**. Activity stereotype coloring is a known `<style>` gap — this is the documented exception to the "never use legacy `skinparam`" rule in SKILL.md. Do NOT use inline `#color` after `;` — it causes syntax errors in activity diagrams.
+To highlight specific paths (e.g., desired flow, error paths, regeneration vs new), give the steps **stereotypes** and color the stereotypes in a `<style>` block. Do NOT put a color on a step itself: `:Step; #CCFFCC` is a syntax error, and in `#CCFFCC:Step;` current PlantUML versions ignore the color and print a deprecation message into the diagram.
 
 ```plantuml
 @startuml
-skinparam activity {
-  BackgroundColor #F5F5F5
-  BorderColor #333333
+<style>
+activityDiagram {
+  activity {
+    BackgroundColor #F5F5F5
+    LineColor #333333
+  }
+  .desired {
+    BackgroundColor #E3F2E7
+    LineColor #7BAA87
+    FontColor #000000
+  }
+  .error {
+    BackgroundColor #FDE2E2
+    LineColor #C77C7C
+    FontColor #000000
+  }
 }
-
-skinparam activity {
-  BackgroundColor<<desired>> #E3F2E7
-  BorderColor<<desired>> #7BAA87
-  FontColor<<desired>> #000000
-
-  BackgroundColor<<error>> #FDE2E2
-  BorderColor<<error>> #C77C7C
-  FontColor<<error>> #000000
-}
+</style>
 
 title Example Flow
 
@@ -113,7 +117,7 @@ endlegend
 ```
 
 **Rules:**
-- Define stereotype colors in a `skinparam activity {}` block at the top
-- Apply with `<<stereotype>>` after the `;` on the activity line
+- Define stereotype colors as `.stereotype {}` rules inside `activityDiagram {}` in the `<style>` block at the top
+- Apply with `<<stereotype>>` after the `;`, at the end of the activity line
 - Use a color legend table to explain meanings
 - Common stereotypes: `<<desired>>`, `<<error>>`, `<<regen>>`, `<<newgen>>`, `<<fallback>>`

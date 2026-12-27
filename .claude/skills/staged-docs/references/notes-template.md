@@ -70,7 +70,7 @@ Once the structure is approved, each piece gets an entry under `pieces`, in the 
 ```yaml
 pieces:
   - n: 1
-    title: "Overview"
+    title: "How an expense claim is paid"
     file: docs/index.md
     diagram: true
     mode: step-by-step

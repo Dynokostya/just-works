@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: T9a
+description: "stakeholder-discussion. Stage stakeholder, all pieces done. Feedback with three points that fit the recorded decisions. The skill saves the feedback verbatim, answers each point with a recommendation, offers the two ways to run the round with one recommended, and edits nothing in docs/ yet."
+context:
+  scaffold_script: fixture.sh

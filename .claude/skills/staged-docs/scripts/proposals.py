@@ -8,7 +8,8 @@ Run the script by its path inside the skill folder:
         Validate proposals.json, then run the NOTES.md checks over every new text.
     python3 scripts/proposals.py lint --notes PATH FILE_OR_DIR...
         Run the NOTES.md checks over Markdown files.
-    python3 scripts/proposals.py serve [ROUND_DIR] [--doc PATH ...] [--host H] [--port N]
+    python3 scripts/proposals.py serve [ROUND_DIR] [--doc PATH ...] [--port N]
+                                       [--host H] [--allow-host HOST[:PORT]]
         Serve the review page and save each choice to decisions.json; with only
         --doc, preview Markdown files read-only.
     python3 scripts/proposals.py page ROUND_DIR [--out PATH]
@@ -27,6 +28,8 @@ variable STAGED_DOCS_TEMPLATE is set, it names the template file to use instead 
 the one in the skill folder.
 """
 
+from __future__ import annotations
+
 import argparse
 import difflib
 import json
@@ -37,11 +40,15 @@ import sys
 import tempfile
 import threading
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, cast
+
+if sys.version_info < (3, 10):
+    print("error: this script needs Python 3.10 or later", file=sys.stderr)
+    sys.exit(2)
 
 Proposal = dict[str, Any]
 Block = dict[str, Any]
@@ -746,10 +753,15 @@ def post_decision(round_dir: Path, pid: str, raw: bytes) -> dict[str, Any]:
 
 
 def make_server(
-    round_dir: Path | None, docs: list[Path], host: str, port: int
+    round_dir: Path | None,
+    docs: list[Path],
+    host: str,
+    port: int,
+    allowed: Sequence[str] = (),
 ) -> ThreadingHTTPServer:
     """A server for the review page of round_dir, or for a preview of docs, on the
-    first free port from port to port + 10."""
+    first free port from port to port + 10. It answers requests that are addressed to
+    this machine's local names, to host or to a name in allowed."""
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
@@ -767,12 +779,14 @@ def make_server(
             self.send(e.code if e.code >= 400 else 500, json.dumps({"error": str(e)}))
 
         def check_host(self) -> None:
-            # A page on another site that rebinds its name to 127.0.0.1 sends its own
-            # name as Host, so only the local names are served.
+            # A page on another site that rebinds its name to this machine sends its own
+            # name as Host, so only local names and names given to serve are answered.
             port = cast(ThreadingHTTPServer, self.server).server_port
-            host = self.headers.get("Host")
-            if host not in (f"127.0.0.1:{port}", f"localhost:{port}"):
-                raise Fail(f"host {host} is refused", 403)
+            names = [f"{name}:{port}" for name in ("127.0.0.1", "localhost", host)]
+            asked = self.headers.get("Host")
+            if asked not in (*names, *allowed):
+                hint = f"start serve with --allow-host {asked} to accept it"
+                raise Fail(f"host {asked} is refused; {hint}", 403)
 
         def do_GET(self) -> None:
             path = self.path.partition("?")[0]
@@ -877,7 +891,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
     docs = [Path(doc) for doc in args.doc or []]
     # Build the page once, so a broken round or template stops the command here.
     render_page(page_data(round_dir, None) if round_dir else preview_data(docs))
-    server = make_server(round_dir, docs, args.host, args.port)
+    server = make_server(round_dir, docs, args.host, args.port, args.allow_host)
     print(f"Serving http://{args.host}:{server.server_port}/", flush=True)
     try:
         server.serve_forever()
@@ -1068,7 +1082,17 @@ def main(argv: list[str] | None = None) -> int:
         metavar="PATH",
         help="Markdown file or folder to preview, instead of ROUND_DIR",
     )
-    serve.add_argument("--host", default="127.0.0.1", help="default: 127.0.0.1")
+    serve.add_argument(
+        "--host", default="127.0.0.1", help="address to listen on (default: 127.0.0.1)"
+    )
+    serve.add_argument(
+        "--allow-host",
+        action="append",
+        default=[],
+        metavar="HOST[:PORT]",
+        help="also answer to this name, written as the browser's address bar shows it, "
+        "for example behind a tunnel; can be repeated",
+    )
     serve.add_argument(
         "--port", type=int, default=8770, help="default: 8770; the next 10 if taken"
     )

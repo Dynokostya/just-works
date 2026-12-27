@@ -15,7 +15,7 @@ The rules in this skill come from public style guides, accessibility standards a
 - Shipped facts apart from plans; date time-stamped content. https://developers.google.com/style/timeless-documentation https://developers.google.com/style/future
 - What's-new variant: summary blurb; new / enhanced / fixed; say exactly what changed. https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/change-notes/
 - Readability formulas unreliable; test with readers. https://centerforplainlanguage.org/most-readability-formulas-outdated/ https://digital.gov/guides/plain-language/test
-- ISO 24495-1 principles: relevant, findable, understandable, usable. https://www.iplfederation.org/iso-standard/
+- ISO 24495-1 principles: relevant, findable, understandable, usable. https://www.iplfederation.org/advancing-standards
 - Minimalism (Carroll): anchor in task domain; support reading to locate. https://everypageispageone.com/2013/07/02/what-is-minimalism
 - Length guidance conflicts: sentences 15-20 words (NN/g) vs split >25 (GOV.UK); paragraphs ≤5 sentences (GOV.UK). ~50-150 words per section (inference).
 - Section template (sources + inference): outcome heading; one-sentence point; lead-in; cropped screenshot with 3-5 numbered callouts; matching numbered list; worked example where a number appears; source and as-of date; "not yet available" kept apart.
@@ -49,7 +49,7 @@ The rules in this skill come from public style guides, accessibility standards a
 - Inline PNG; ~1400-1600 px wide for 6.5 in text width (~220-250 ppi, inference); Word default 220 ppi; High fidelity avoids recompression. https://support.microsoft.com/en-US/Office/graphics-visuals/change-the-default-resolution-for-inserting-pictures-in-office
 - Landscape section for wide screenshots. Captions via SEQ Figure; keep-with-next on image paragraph. https://support.microsoft.com/en-us/word/add-format-or-delete-captions-in-word
 - Styles not direct formatting; template header/footer (title, version, date, PAGE, confidentiality). Purview sensitivity labels write their own marking — don't duplicate.
-- Generator: docx-js 9.11.0 recommended (altText + decorative, SequentialIdentifier captions, TableOfContents with cachedEntries, tableHeader, keepNext, landscape per section, PageNumber, title). python-docx lacks alt text/fields without raw XML. pandoc needs Lua filter for landscape; not installed.
+- Generator: docx-js (altText + decorative, SequentialIdentifier captions, TableOfContents with cachedEntries, tableHeader, keepNext, landscape per section, PageNumber, title). python-docx lacks alt text/fields without raw XML. pandoc needs Lua filter for landscape.
 - TOC: use pre-filled/cached entries; updateFields:true triggers a confusing prompt in Word.
 - PDF: LibreOffice `soffice --headless --convert-to pdf` (doesn't refresh TOC; font substitution; fails if another instance runs). docx2pdf needs Word.
 - Arial safest font for Word + LibreOffice.

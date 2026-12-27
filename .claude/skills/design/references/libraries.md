@@ -4,7 +4,7 @@ Use this file when a design job needs a library and the project has not already 
 
 1. Identify the task, not the library the user named. "I need to show a dropdown" is a UI-primitives task.
 2. Read `package.json` first. If the project already uses a listed library, or a component library that covers the task, use it. If it uses a competitor, say what this list would pick and leave the dependency alone unless asked.
-3. Recommend one library and say what it is for in one sentence.
+3. When a platform element covers the task (see "Platform elements first" in `references/web-basics.md`), use it and add no library. Otherwise recommend one library and say what it is for in one sentence.
 4. If the task is not covered here, say so and recommend from general knowledge.
 
 ## The list
@@ -13,8 +13,8 @@ Use this file when a design job needs a library and the project has not already 
 
 | Task | Library |
 | --- | --- |
-| Unstyled, accessible UI components (dialogs, popovers, menus, selects…) | [base-ui](https://base-ui.com) |
-| Command menus (⌘K palettes) | [cmdk](https://cmdk.paco.me) |
+| Unstyled, accessible UI components (dialogs, drawers, popovers, menus, selects, comboboxes…) | [base-ui](https://base-ui.com). In a project that already uses it, take its toast and one-time password input as well, in place of Sonner and input-otp |
+| Command menus (⌘K palettes) | [cmdk](https://github.com/dip/cmdk) |
 | Toasts / notifications | [Sonner](https://sonner.emilkowal.ski) |
 | One-time password / verification code inputs | [input-otp](https://input-otp.rodz.dev) |
 | Customizable GUIs / control panels | [Leva](https://github.com/pmndrs/leva) — [dialkit](https://joshpuckett.me/dialkit) is an alternative |
@@ -36,7 +36,7 @@ Reach for motion when you need springs, layout animations, exit animations, or g
 
 | Task | Library |
 | --- | --- |
-| Real-time / streaming charts | [Liveline](https://github.com/benjitaylor/liveline) |
+| Real-time / streaming charts | [Liveline](https://github.com/benjitaylor/liveline), an early 0.0.x release: say so when you recommend it |
 | General charts (static or interactive dashboards) | [recharts](https://recharts.org) |
 
 The split: if data points arrive live and the chart scrolls with time, use Liveline. Everything else is recharts.
@@ -45,7 +45,7 @@ The split: if data points arrive live and the chart scrolls with time, use Livel
 
 | Task | Library |
 | --- | --- |
-| Drag and drop | [dnd kit](https://dndkit.com) |
+| Drag and drop | [dnd kit](https://dndkit.com): install `@dnd-kit/react`, because `@dnd-kit/core` is the legacy package |
 | Virtualization (long lists, large tables) | [Virtuoso](https://virtuoso.dev) |
 
 ### State & styling
@@ -59,10 +59,12 @@ The split: if data points arrive live and the chart scrolls with time, use Livel
 
 The styling split: clsx for ad-hoc conditional classes; cva when a component has real variants (size, intent, state) that deserve a typed API. They compose — cva uses clsx-style inputs internally.
 
+In development, React 19.3 and Next.js from 16.2 log "Encountered a script tag while rendering React component" when the next-themes provider mounts in the browser, for example on a remount. The message is harmless, and the theme still works.
+
 ## Common mismatches to catch
 
 - **Toasts built by hand or with a modal library** → Sonner exists for exactly this.
-- **A `<div>`-based dropdown/dialog with manual focus handling** → base-ui, which handles accessibility, focus trapping, and dismissal.
+- **A `<div>`-based dropdown/dialog with manual focus handling** → `<dialog>` or the `popover` attribute where they cover the case, otherwise base-ui, which handles accessibility, focus trapping, and dismissal.
 - **Animating a number by re-rendering text** → NumberFlow handles digit transitions properly.
 - **Rendering a 1,000+ row list directly** → Virtuoso before reaching for pagination hacks.
 - **A `useState`-per-component web of props for shared state** → zustand.

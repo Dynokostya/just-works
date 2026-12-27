@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# CDPATH makes cd print the folder, so its output is dropped
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd)"
 # Same variables Claude Code and Codex read, so a second profile (~/.claude-2) can be targeted
 CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}"
 CODEX_HOME="${CODEX_HOME:-${HOME}/.codex}"
@@ -12,6 +13,8 @@ BACKUP_DIR="${HOME}/just-works-backups/${TIMESTAMP}"
 # Flags
 PERSONAL=false
 AZURE=false
+DEFAULT_MODE=false
+FORCE_CONFIG=false
 DRY_RUN=false
 CLAUDE_ONLY=false
 CODEX_ONLY=false
@@ -40,12 +43,14 @@ usage() {
     cat <<EOF
 Usage: $(basename "$0") [OPTIONS]
 
-Install just-works agents, skills, and settings globally.
+Install just-works skills, instructions and settings globally.
 
 Options:
   --personal      Use opinionated settings (permissions, hooks, sounds)
                   Default: minimal *.default configs
   --azure         Use Azure OpenAI config instead of direct OpenAI API
+  --default       Forget the --personal and --azure of the last install
+  --force-config  Replace settings.json and config.toml even when you edited them
   --skip-config      Skip installing settings/config files (still migrates a legacy rtk hook)
   --skip-statusline  Skip installing statusline-command.sh
   --skip-skills-claude  Skip installing Claude Code skills
@@ -65,26 +70,28 @@ What gets installed:
     skills/       Coding and prompting standards (canonical shared skills hub)
 
   ~/.claude/
-    agents/       Agent definitions (python-code-writer, prompt-writer, ...)
     skills/       Symlinks to ~/.agents/skills/ (or copies if --skip-skills-codex)
     output-styles/  Selectable output styles (compressed, ...)
     settings.json             Permission and hook configuration
     CLAUDE.md                 Global behavioral instructions
     statusline-command.sh     Status line script (needs jq)
-    hooks/skill-guard.sh      Loads coding skills before the first code edit (needs jq)
+    hooks/skill-guard.sh      Reminds Claude to load coding skills when it edits code (needs jq)
 
   ~/.codex/
-    agents/       Custom agent definitions (python-code-writer, prompt-writer, ...)
     config.toml   Codex CLI configuration (--azure for Azure OpenAI)
-    hooks.json    Lifecycle hooks (notification)
     AGENTS.md     Global behavioral instructions
 
-Agents, skills and output styles are installed one entry at
-a time. Other files in those directories are never touched. Each home keeps a
-.just-works-manifest listing the entries it installed; entries that a later
-version no longer ships are removed (after a backup, unless --no-backup).
+Skills and output styles are installed one entry at a time. Other files in
+those directories are never touched. Each home keeps a .just-works-manifest
+listing the entries it installed; entries that a later version no longer ships
+are removed (after a backup, unless --no-backup). The manifest also records
+--personal and --azure, and a later run without them uses them again.
+
+An edited settings.json keeps your changes: values you left alone follow the
+shipped file. An edited config.toml is left as it is, and the new version is
+written next to it as config.toml.just-works-new. Files that are symlinks are
+left as they are.
 EOF
-    exit 0
 }
 
 # Parse arguments
@@ -92,6 +99,8 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --personal)    PERSONAL=true; shift ;;
         --azure)       AZURE=true; shift ;;
+        --default)     DEFAULT_MODE=true; shift ;;
+        --force-config) FORCE_CONFIG=true; shift ;;
         --dry-run)     DRY_RUN=true; shift ;;
         --claude-only) CLAUDE_ONLY=true; shift ;;
         --codex-only)  CODEX_ONLY=true; shift ;;
@@ -100,8 +109,8 @@ while [[ $# -gt 0 ]]; do
         --skip-skills-claude) SKIP_SKILLS_CLAUDE=true; shift ;;
         --skip-skills-codex)  SKIP_SKILLS_CODEX=true; shift ;;
         --no-backup)   DO_BACKUP=false; shift ;;
-        -h|--help)     usage ;;
-        *) error "Unknown option: $1"; usage ;;
+        -h|--help)     usage; exit 0 ;;
+        *) error "Unknown option: $1"; usage; exit 1 ;;
     esac
 done
 
@@ -150,14 +159,20 @@ clean_junk() {
 
 # Names of the entries directly inside a source directory
 list_entries() {
-    ls -A "$1" | grep -v -x -e .DS_Store -e __pycache__ -e .gitkeep | sort || true
+    find "$1" -mindepth 1 -maxdepth 1 ! -name .DS_Store ! -name __pycache__ ! -name .gitkeep -exec basename {} \; | sort
 }
 
 # Install one entry (a file or a whole skill/agent directory) at its destination.
 # Only the entry itself is replaced: a directory entry is replaced as a whole so
 # files removed upstream do not linger, and nothing next to it is touched.
+ENTRY_CHANGED=false
 install_entry() {
     local src="$1" dest="$2"
+    ENTRY_CHANGED=false
+    if [[ -e "$dest" && ! -L "$dest" ]] && diff -rq -x __pycache__ -x .DS_Store "$src" "$dest" >/dev/null 2>&1; then
+        return 0
+    fi
+    ENTRY_CHANGED=true
     if $DRY_RUN; then
         if [[ -e "$dest" || -L "$dest" ]]; then
             backup_target_if_enabled "$dest"
@@ -245,6 +260,14 @@ install_file() {
         warn "Source not found, skipping: $src"
         return
     fi
+    if [[ -L "$dest" ]]; then
+        info "Linked, left as it is: $dest"
+        return
+    fi
+    if [[ -f "$dest" ]] && cmp -s "$src" "$dest"; then
+        info "Unchanged: $label"
+        return
+    fi
     if $DRY_RUN; then
         backup_target_if_enabled "$dest"
         info "Would copy: $src -> $dest"
@@ -257,19 +280,97 @@ install_file() {
     fi
 }
 
+# Three-way merge of a JSON settings file. $base is what the installer shipped
+# last time, $mine is the user's file, $new is what it ships now. A value the
+# user changed stays, a value the user left alone follows the shipped file, and
+# lists merge as sets, so a rule the user removed stays removed.
+# shellcheck disable=SC2016
+MERGE_JQ='
+def merge($b; $m; $n):
+  if ($m|type) == "object" and ($n|type) == "object" then
+    ($b | if type == "object" then . else {} end) as $b
+    | reduce (($n + $m) | keys_unsorted[]) as $k ({};
+        if   ($m|has($k)|not) then (if ($b|has($k)) then . else .[$k] = $n[$k] end)
+        elif ($n|has($k)|not) then (if ($b|has($k)) and $b[$k] == $m[$k] then . else .[$k] = $m[$k] end)
+        else .[$k] = merge($b[$k]; $m[$k]; $n[$k]) end)
+  elif ($m|type) == "array" and ($n|type) == "array" then
+    ($b | if type == "array" then . else [] end) as $b
+    | ($m - ($b - $n)) as $kept | $kept + (($n - $b) - $kept)
+  elif $m == $b then $n else $m end;
+merge($base[0]; $mine[0]; $new[0])'
+
+# merge_settings <base> <mine> <new>: print the merged JSON, or fail when the
+# file is not JSON or jq is missing.
+merge_settings() {
+    local base="$1"
+    [[ "$2" == *.json ]] || return 1
+    command -v jq >/dev/null 2>&1 || return 1
+    [[ -f "$base" ]] || base=/dev/null
+    jq -n --slurpfile base "$base" --slurpfile mine "$2" --slurpfile new "$3" "$MERGE_JQ" 2>/dev/null
+}
+
+# install_config <src> <dest> <label>: install settings.json or config.toml
+# without losing the user's edits. <home>/.just-works-base/ keeps the version
+# shipped last, which tells an edited file from an untouched one.
+BASE_DIR_NAME=".just-works-base"
+install_config() {
+    local src="$1" dest="$2" label="$3" base merged tmp
+    base="$(dirname "$dest")/${BASE_DIR_NAME}/$(basename "$dest")"
+    if [[ ! -f "$src" ]]; then
+        warn "Source not found, skipping: $src"
+        return
+    fi
+    if [[ -L "$dest" ]]; then
+        info "Linked, left as it is: $dest"
+        return
+    fi
+    if $FORCE_CONFIG || [[ ! -e "$dest" ]] || cmp -s "$src" "$dest" || { [[ -f "$base" ]] && cmp -s "$base" "$dest"; }; then
+        install_file "$src" "$dest" "$label"
+    elif merged="$(merge_settings "$base" "$dest" "$src")"; then
+        tmp="$(mktemp)"
+        printf '%s\n' "$merged" > "$tmp"
+        if cmp -s "$tmp" "$dest"; then
+            info "Unchanged: $label (your edited file has the shipped values)"
+        elif $DRY_RUN; then
+            backup_target_if_enabled "$dest"
+            info "Would merge: $label into $dest (your changes are kept)"
+        else
+            backup_target_if_enabled "$dest"
+            cat "$tmp" > "$dest"
+            info "Merged: $label into $dest (your changes are kept)"
+        fi
+        rm -f "$tmp"
+        if [[ ! -f "$base" ]]; then
+            warn "No record of the $(basename "$dest") installed before, so entries that just-works no longer ships may remain. Run once with --force-config for a clean file."
+        fi
+    elif [[ -f "$base" ]] && cmp -s "$src" "$base"; then
+        info "Unchanged: $label (kept your edited $dest)"
+    elif $DRY_RUN; then
+        warn "Would keep your edited $dest and write the new version to ${dest}.just-works-new"
+    else
+        cp "$src" "${dest}.just-works-new"
+        warn "Kept your edited $dest. The new version is in ${dest}.just-works-new"
+        warn "Compare them with: diff \"$dest\" \"${dest}.just-works-new\""
+    fi
+    if ! $DRY_RUN && ! { [[ -f "$base" ]] && cmp -s "$src" "$base"; }; then
+        mkdir -p "$(dirname "$base")"
+        cp "$src" "$base"
+    fi
+}
+
 # --- Manifest: which entries just-works installed into a home directory ---
 # Used to remove entries that a later version renamed or deleted, without ever
 # touching files the user (or another tool) put in the same directories.
 
 MANIFEST_NAME=".just-works-manifest"
-CUR_HOME="" CUR_MANIFEST="" OLD_ENTRIES="" NEW_ENTRIES="" DONE_SCOPES=""
+CUR_HOME="" CUR_MANIFEST="" OLD_ENTRIES="" NEW_ENTRIES="" DONE_SCOPES="" OLD_MODE="" CUR_MODE=""
 
 # Entries shipped by earlier versions, used when a home has no manifest yet
 legacy_entries() {
     case "$1" in
-        claude) printf '%s\n' skills/opus-5-prompting skills/fable-5-prompting skills/gpt-5-6-prompting skills/predictive-ux-evaluation CLAUDE-CHAT.md agents/diagrammer.md agents/ticket-creator.md commands/git-sync.md commands/project-docs.md ;;
+        claude) printf '%s\n' skills/opus-5-prompting skills/fable-5-prompting skills/gpt-5-6-prompting skills/predictive-ux-evaluation skills/opus-5-6-prompting skills/fable-5-2-prompting skills/gpt-6-prompting skills/gemini-3-prompting CLAUDE-CHAT.md agents/diagrammer.md agents/ticket-creator.md commands/git-sync.md commands/project-docs.md ;;
         codex)  printf '%s\n' agents/diagrammer.toml agents/ticket-creator.toml prompts/git-sync.md prompts/project-docs.md ;;
-        agents) printf '%s\n' skills/opus-5-prompting skills/fable-5-prompting skills/gpt-5-6-prompting skills/predictive-ux-evaluation ;;
+        agents) printf '%s\n' skills/opus-5-prompting skills/fable-5-prompting skills/gpt-5-6-prompting skills/predictive-ux-evaluation skills/opus-5-6-prompting skills/fable-5-2-prompting skills/gpt-6-prompting skills/gemini-3-prompting ;;
     esac
 }
 
@@ -283,10 +384,12 @@ scope_of() {
 
 # manifest_begin <home-dir> <legacy-key>
 manifest_begin() {
-    CUR_HOME="$1" CUR_MANIFEST="$1/$MANIFEST_NAME" NEW_ENTRIES="" DONE_SCOPES=""
+    CUR_HOME="$1" CUR_MANIFEST="$1/$MANIFEST_NAME" NEW_ENTRIES="" DONE_SCOPES="" OLD_MODE="" CUR_MODE=""
     local raw entry
     if [[ -f "$CUR_MANIFEST" ]]; then
         raw="$(grep -v '^[[:space:]]*#' "$CUR_MANIFEST" | grep -v '^[[:space:]]*$' || true)"
+        OLD_MODE="$(sed -n 's/^# mode: //p' "$CUR_MANIFEST" | head -n 1)"
+        CUR_MODE="$OLD_MODE"
     else
         raw="$(legacy_entries "$2")"
     fi
@@ -303,6 +406,29 @@ manifest_begin() {
 
 manifest_add() {
     NEW_ENTRIES="${NEW_ENTRIES}${1}"$'\n'
+}
+
+# resolve_mode [azure]: set USE_PERSONAL and USE_AZURE from this run's flags plus
+# the mode the manifest recorded, so an update without flags keeps the mode.
+# --default drops the recorded mode. Pass "azure" where --azure applies.
+USE_PERSONAL=false USE_AZURE=false
+resolve_mode() {
+    local recorded=" $OLD_MODE "
+    if $DEFAULT_MODE; then recorded=""; fi
+    USE_PERSONAL=$PERSONAL USE_AZURE=false
+    if [[ "${1:-}" == azure ]]; then USE_AZURE=$AZURE; fi
+    if [[ "$recorded" == *" personal "* ]] && ! $USE_PERSONAL; then
+        USE_PERSONAL=true
+        info "Using --personal from the last install (pass --default to drop it)"
+    fi
+    if [[ "${1:-}" == azure && "$recorded" == *" azure "* ]] && ! $USE_AZURE; then
+        USE_AZURE=true
+        info "Using --azure from the last install (pass --default to drop it)"
+    fi
+    CUR_MODE=""
+    if $USE_PERSONAL; then CUR_MODE="personal"; fi
+    if $USE_AZURE; then CUR_MODE="${CUR_MODE:+$CUR_MODE }azure"; fi
+    CUR_MODE="${CUR_MODE:-default}"
 }
 
 # A manifest line must stay inside the home directory
@@ -322,7 +448,7 @@ prune_stale() {
         [[ "$(scope_of "$entry")" == "$scope" ]] || continue
         name="${entry#*/}"
         [[ "$scope" == "." ]] && name="$entry"
-        if printf '%s\n' "$shipped" | grep -qxF -- "$name"; then continue; fi
+        if grep -qxF -- "$name" <<< "$shipped"; then continue; fi
         target="${CUR_HOME}/${entry}"
         [[ -e "$target" || -L "$target" ]] || continue
         if $DRY_RUN; then
@@ -340,25 +466,30 @@ prune_stale() {
 # <home>/<scope>/ and prune entries this tool owned before but no longer ships.
 # scope "." means files directly in the home directory.
 sync_scope() {
-    local scope="$1" src="$2" label="${3:-$1}" shipped name count=0 destdir
+    local scope="$1" src="$2" label="${3:-$1}" shipped name count=0 changed=0 destdir
     if [[ ! -d "$src" ]]; then
         warn "Source not found, skipping: $src"
         return
     fi
     shipped="$(list_entries "$src")"
+    if [[ -z "$shipped" ]]; then
+        error "No entries in $src; refusing to prune ${CUR_HOME}/${scope}"
+        exit 1
+    fi
     prune_stale "$scope" "$shipped"
     DONE_SCOPES="${DONE_SCOPES} ${scope} "
     destdir="${CUR_HOME}/${scope}"
     while IFS= read -r name; do
         [[ -n "$name" ]] || continue
         install_entry "${src}/${name}" "${destdir}/${name}"
+        if $ENTRY_CHANGED; then changed=$((changed + 1)); fi
         manifest_add "${scope}/${name}"
         count=$((count + 1))
     done <<< "$shipped"
     if $DRY_RUN; then
-        info "Would install: ${count} ${label} entries -> ${destdir}/"
+        info "Would install: ${count} ${label} entries -> ${destdir}/ (${changed} would change)"
     else
-        info "Installed: ${count} ${label} entries -> ${destdir}/"
+        info "Installed: ${count} ${label} entries -> ${destdir}/ (${changed} changed)"
     fi
 }
 
@@ -371,6 +502,10 @@ sync_scope_links() {
         return
     fi
     shipped="$(list_entries "$src")"
+    if [[ -z "$shipped" ]]; then
+        error "No entries in $src; refusing to prune ${CUR_HOME}/${scope}"
+        exit 1
+    fi
     prune_stale "$scope" "$shipped"
     DONE_SCOPES="${DONE_SCOPES} ${scope} "
     destdir="${CUR_HOME}/${scope}"
@@ -413,6 +548,7 @@ manifest_end() {
     tmp="$(mktemp)"
     {
         echo "# Entries installed by just-works, relative to this directory. Do not add your own files."
+        if [[ -n "$CUR_MODE" ]]; then echo "# mode: $CUR_MODE"; fi
         printf '%s' "$all" | grep -v '^$' | sort -u || true
     } > "$tmp"
     mv "$tmp" "$CUR_MANIFEST"
@@ -477,7 +613,8 @@ fi
 if ! $CODEX_ONLY; then
     echo -e "${BOLD}Claude Code${NC}"
     manifest_begin "$CLAUDE_HOME" claude
-    sync_scope "agents" "${SCRIPT_DIR}/.claude/agents" "agent"
+    # just-works shipped writer agents until 1.2.0
+    retire_scope "agents"
     if ! $SKIP_SKILLS_CLAUDE; then
         if $USE_AGENTS_HUB; then
             sync_scope_links "skills" "$STAGE_DIR" "${AGENTS_HOME}/skills" "skill"
@@ -491,17 +628,18 @@ if ! $CODEX_ONLY; then
     sync_scope "output-styles" "${SCRIPT_DIR}/.claude/output-styles" "output style"
 
     if ! $SKIP_CONFIG; then
-        if $PERSONAL; then
-            install_file "${SCRIPT_DIR}/.claude/settings.json" "${CLAUDE_HOME}/settings.json" "settings.json (personal)"
+        resolve_mode
+        if $USE_PERSONAL; then
+            install_config "${SCRIPT_DIR}/.claude/settings.json" "${CLAUDE_HOME}/settings.json" "settings.json (personal)"
         else
-            install_file "${SCRIPT_DIR}/.claude/settings.json.default" "${CLAUDE_HOME}/settings.json" "settings.json (default)"
+            install_config "${SCRIPT_DIR}/.claude/settings.json.default" "${CLAUDE_HOME}/settings.json" "settings.json (default)"
         fi
     else
         info "Skipping settings.json (--skip-config)"
         migrate_rtk_hook "${CLAUDE_HOME}/settings.json"
     fi
 
-    install_file "${SCRIPT_DIR}/CLAUDE.md" "${CLAUDE_HOME}/CLAUDE.md" "CLAUDE.md"
+    install_file "${SCRIPT_DIR}/instructions/claude-global.md" "${CLAUDE_HOME}/CLAUDE.md" "CLAUDE.md"
     install_file "${SCRIPT_DIR}/.claude/hooks/skill-guard.sh" "${CLAUDE_HOME}/hooks/skill-guard.sh" "hooks/skill-guard.sh"
     # Scope "." holds the chat prompt file that earlier versions installed in the home dir
     retire_scope "."
@@ -518,34 +656,35 @@ fi
 if ! $CLAUDE_ONLY; then
     echo -e "${BOLD}Codex${NC}"
     manifest_begin "$CODEX_HOME" codex
-    sync_scope "agents" "${SCRIPT_DIR}/.codex/agents" "agent"
+    # just-works shipped writer agents until 1.2.0
+    retire_scope "agents"
     retire_scope "prompts"
-    manifest_end
 
     if $SKIP_SKILLS_CODEX; then
         info "Skipping Codex skills (--skip-skills-codex)"
     fi
 
     if ! $SKIP_CONFIG; then
-        if $AZURE; then
-            if $PERSONAL; then
-                install_file "${SCRIPT_DIR}/.codex/config/azure/config.toml" "${CODEX_HOME}/config.toml" "config.toml (azure, personal)"
+        resolve_mode azure
+        if $USE_AZURE; then
+            if $USE_PERSONAL; then
+                install_config "${SCRIPT_DIR}/.codex/config/azure/config.toml" "${CODEX_HOME}/config.toml" "config.toml (azure, personal)"
             else
-                install_file "${SCRIPT_DIR}/.codex/config/azure/config.toml.default" "${CODEX_HOME}/config.toml" "config.toml (azure, default)"
+                install_config "${SCRIPT_DIR}/.codex/config/azure/config.toml.default" "${CODEX_HOME}/config.toml" "config.toml (azure, default)"
             fi
         else
-            if $PERSONAL; then
-                install_file "${SCRIPT_DIR}/.codex/config.toml" "${CODEX_HOME}/config.toml" "config.toml (personal)"
+            if $USE_PERSONAL; then
+                install_config "${SCRIPT_DIR}/.codex/config.toml" "${CODEX_HOME}/config.toml" "config.toml (personal)"
             else
-                install_file "${SCRIPT_DIR}/.codex/config.toml.default" "${CODEX_HOME}/config.toml" "config.toml (default)"
+                install_config "${SCRIPT_DIR}/.codex/config.toml.default" "${CODEX_HOME}/config.toml" "config.toml (default)"
             fi
         fi
-        install_file "${SCRIPT_DIR}/.codex/hooks.json" "${CODEX_HOME}/hooks.json" "hooks.json"
     else
-        info "Skipping config.toml and hooks.json (--skip-config)"
+        info "Skipping config.toml (--skip-config)"
     fi
 
-    install_file "${SCRIPT_DIR}/AGENTS.md"        "${CODEX_HOME}/AGENTS.md" "AGENTS.md"
+    install_file "${SCRIPT_DIR}/instructions/codex-global.md" "${CODEX_HOME}/AGENTS.md" "AGENTS.md"
+    manifest_end
     echo ""
 fi
 

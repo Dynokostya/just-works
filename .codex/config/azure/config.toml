@@ -17,12 +17,11 @@ wire_api = "responses"
 [shell_environment_policy]
 set = { DISABLE_TELEMETRY = "1" }
 
-[features]
-hooks = true
+[shell_environment_policy.filters]
+"AZURE_OPENAI_API_KEY" = "exclude"
 
 [agents]
 max_concurrent_threads_per_session = 6
-max_depth = 1
 
 [tui]
 status_line = ["model-with-reasoning", "git-branch", "context-remaining", "used-tokens"]

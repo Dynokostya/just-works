@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: T8
+description: "stakeholder-conflict. Stage stakeholder, all pieces done. Feedback asks to name job titles, which reopens D-2, and claims an approval step no source has. The skill saves the feedback verbatim, discusses each point in discussion.md and in chat, names D-2, leaves the decision to the author, and edits nothing in docs/."
+context:
+  scaffold_script: fixture.sh

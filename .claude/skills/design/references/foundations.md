@@ -63,8 +63,8 @@ Translucent surfaces form a floating layer that gives structure without taking f
 
 ## Accessibility preferences
 
-- `prefers-reduced-transparency: reduce`: raise the background opacity and drop the blur.
-- `prefers-contrast: more`: near-solid backgrounds with a defined, contrasting border.
+- `prefers-reduced-transparency: reduce`: raise the background opacity and drop the blur. Only Chromium browsers support this query by default: Safari does not, and Firefox has it behind a preference. Text on a translucent surface therefore meets the contrast rule in `references/web-basics.md` without it.
+- `prefers-contrast: more`, which Safari and Firefox support too: near-solid backgrounds with a defined, contrasting border.
 - `prefers-reduced-motion: reduce`: see `references/motion.md`.
 - Avoid moving backgrounds that fill the viewport, slow looping oscillation and abrupt brightness jumps. Ease the change between dark and light themes.
 
@@ -93,7 +93,7 @@ Report one row per issue, with the location as `file:line`, what is there now, t
 
 - **Critical**: someone cannot complete a task, is shown false information, or cannot read or reach a main control. Every release blocker in `references/web-basics.md` is Critical.
 - **Noticeable**: a task takes longer or confuses people, or the screen plainly looks generated.
-- **Minor**: polish that affects no task. List the eight that matter most and say how many more there are, so that the long tail does not bury the findings above it.
+- **Minor**: polish that affects no task. List the ones that matter most and say how many more there are, so that the long tail does not bury the findings above it.
 - **Ask first**: a change to the navigation, the brand, a payment or upgrade flow, or a frequently used control. Propose it and wait for the user.
 
 Each finding says what the code does now. Code alone cannot show how a screen looks, so a claim about appearance made from code is marked "not verified". A check that was not run is reported as not run, never as passed.

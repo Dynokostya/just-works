@@ -1,0 +1,9 @@
+line-length = 120
+extend-exclude = ["staged-docs"]
+
+[lint]
+select = ["E", "F", "B", "UP", "I"]
+
+[lint.per-file-ignores]
+"skills/suites/*.py" = ["E501"]
+"instructions/cases.py" = ["E501"]

@@ -29,14 +29,14 @@ Every status row needs evidence on the current artifact.
 Do not compare two `T_execute` numbers from different encodings as if the page moved.
 
 1. Read the prior row's **operator string** and its **encoding** id. If the prior report has no id, its constants are unknown: re-sum the string anyway and say so.
-2. Re-sum that string with **this** encoding (`klm-goms.md`) → `T_reencoded`.
+2. Re-sum that string with **this** encoding (`klm-goms.md`) → `T_reencoded`. A `KLM-web-1` string can count a mouse click inside its **P**, so first add **BB** after every P that clicks and has none.
 3. Encode the path on the current page → `T_now`.
 4. Report:
 
 | Task | Path | Prior T | Prior encoding | T_reencoded | T_now | Δ encoding | Δ page |
 |------|------|---------|----------------|-------------|-------|------------|--------|
 
-- **Δ encoding** = `T_reencoded − prior T`. Same operators, new constants: the same string re-summed with a changed constant gives a different total, and that difference is encoding, not the page.
+- **Δ encoding** = `T_reencoded − prior T`. Same path, new encoding: the string re-summed with a changed constant, or with the **BB** from step 2, gives a different total, and that difference is encoding, not the page.
 - **Δ page** = `T_now − T_reencoded`. Operator string or measured R changed.
 - If the prior string is missing, say so and skip the split. Do not invent operators to make the old sum.
 
@@ -49,7 +49,7 @@ Run the live evaluation first (lane → first look), then:
 ```
 ## Verification of [prior report]
 Prior encoding: …
-This encoding: KLM-web-1
+This encoding: KLM-web-2
 
 ### Finding status
 | Finding | Prior severity | Status | Evidence |

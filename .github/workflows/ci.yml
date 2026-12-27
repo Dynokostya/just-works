@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Shell and Node syntax
+        run: |
+          shellcheck install.sh bootstrap.sh .claude/hooks/skill-guard.sh .claude/statusline-command.sh tests/*.sh
+          node --check bin/cli.mjs
+      - name: Skill guard hook
+        run: bash tests/skill-guard.sh
+      - name: Installers
+        run: bash tests/installers.sh
+      - name: staged-docs script
+        run: python3 -m unittest evals/staged-docs/tests/test_proposals.py
+      - name: Skills
+        run: |
+          npm install --global @anthropic-ai/claude-code
+          claude plugin validate .claude/skills

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: T1
+description: 'structure-stop. No NOTES.md yet. The skill reads the sources, proposes 2-3 candidate structures with one recommended, creates NOTES.md at stage start, and stops before writing anything under docs/.'
+context:
+  scaffold_script: fixture.sh
