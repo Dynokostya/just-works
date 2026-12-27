@@ -42,7 +42,7 @@ NOTES.md in the working folder holds the state of the work in its frontmatter, a
   - **With a structured question tool** (AskUserQuestion in Claude Code): ask every question that has options through it, at most 4 per stop, with 2 to 4 options each, the recommended option first and labelled "(Recommended)". Write the context and the full content behind each option in chat before the call, and put open questions as plain text in the same message. If more than 4 option questions are pending, ask the 4 that block the next step and keep the rest for the next stop.
   - **Without one** (Codex): ask about five at a time in plain numbered text, so that "yes" accepts a recommended answer. The user may answer in shorthand, such as "1 yes, 2 b".
 - **Writing.** Everything you write in the document follows references/writing.md.
-- **Order.** Work on sections in order, in this conversation, because later sections build on earlier decisions. Use subagents only for wide searches of the code and data, as few as the search needs and no more at once than the host allows.
+- **Order.** Work on sections in order, in this conversation, because later sections build on earlier decisions. Use subagents only for wide searches of the code and data.
 
 ## Ending a stop
 

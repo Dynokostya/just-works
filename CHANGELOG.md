@@ -4,7 +4,7 @@
 
 ### Changed
 
-- **Subagent limits.** The `--personal` settings allow five subagents and five workflow agents at once (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`, `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS`).
+- **Subagents.** With the `--personal` settings, subagents run on Opus at `xhigh` effort unless you ask for another model or effort, and they cannot start their own subagents.
 - **Deny rules.** Both settings files now deny access to `.env` files, private keys, credential files, the SSH and GPG folders, and Terraform variables and state, anywhere on the file system. `.env.example`, `.env.sample` and `.env.template` stay readable. The rules that blocked `node_modules`, `build`, `dist`, `target` and `coverage` are gone, because they also blocked source folders with those names.
 - **Skill guard.** The hook asks each agent once per skill and again after a context compaction, recognizes skills that a subagent preloads, and also reminds Claude after a shell command changed a code file. For `.tsx` files it asks for the TypeScript skill as well as the React skill.
 - **Instruction files.** The files installed as `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` now live in `instructions/`. Claude proposes first only for new dependencies, deletes, history rewrites, migrations, anything visible to others, new architecture, and changes with more than one reasonable design. A described problem is answered with a finding and a proposal, and an unattended run or a subagent treats its brief as the approval. The Codex file names the tools of current Codex versions.
@@ -21,6 +21,7 @@
 
 - **Writer agents.** The six agents per tool (`python-code-writer` and the others) are no longer shipped, and an update removes the installed copies. The main session writes code with the coding skills.
 - **rtk hook.** The `--personal` settings no longer rewrite Bash commands through `rtk`, because rewritten commands bypassed the deny rules. See the README for how to keep using rtk.
+- **Long timeouts.** The `--personal` settings no longer set `CLAUDE_STREAM_IDLE_TIMEOUT_MS` and `API_TIMEOUT_MS` to 30 minutes, so Claude Code uses its shorter defaults and retries a dead connection sooner.
 - **Codex hook file.** `.codex/hooks.json` and the `max_depth` and `hooks` settings are gone from the Codex configs.
 
 ### Added

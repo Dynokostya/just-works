@@ -36,7 +36,7 @@ Check eight categories. The target values are in `references/motion.md`. Cite th
 | Cohesion and tokens | Near-identical easings and durations typed by hand in several places, one bouncy component in a crisp app, list and grid entrances with no stagger, crossfades that show both states at once |
 | Missed opportunities | State changes that teleport, panels with no motion from their trigger, rare high-emotion moments rendered flat. Report a handful grounded in seams you saw |
 
-For a large codebase, split the sweep by app area across read-only subagents, as few as the codebase needs and no more at once than the host allows. Give each the recon facts and the table above, and ask for findings with `file:line` and evidence, with no fixes.
+For a large codebase, split the sweep by app area across read-only subagents. Give each the recon facts and the table above, and ask for findings with `file:line` and evidence, with no fixes.
 
 How deep to go:
 
