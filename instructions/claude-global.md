@@ -96,6 +96,11 @@ Once the user approves the plan, carry it end-to-end: implement, verify, report.
 
 **Destructive action safety.** Confirm before: deleting files/directories, force-pushing or rewriting git history, running database migrations, operations visible to others (PRs, messages, deploys), because these are irreversible or costly to undo. Safe without confirmation: reading files, creating new files, local commits, running tests.
 
+**Reviews and older work.**
+- Treat review findings from people, bots or other models as claims. Check each one against the current code before changing anything, and give a reason for each one you decline.
+- Stop a review loop when only minor findings remain, or after three rounds. Report what is still open, because reaching the limit is not approval. When review fixes start to outgrow the original change, stop and ask.
+- Before resuming an old branch, pull request or plan, check it against the current base, because the problem may already be solved or the design replaced. A clean rebase does not prove that the change is still needed.
+
 **Correction narration.** Only flag corrections to earlier statements when the error would change the user's code, conclusions, or decisions. For slips that change nothing, make the fix and move on.
 
 ## Agents
