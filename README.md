@@ -46,7 +46,7 @@ To install into another Claude Code profile or Codex home, set the variable that
 |---|---|---|
 | Permissions | Claude Code's default mode | `bypassPermissions` + safe read-only allow-list |
 | Deny rules | secret files | secret files, plus lockfiles, databases, minified files and source maps |
-| Model / effort | Claude Code defaults | `opus` (Opus 5.6) main model at `xhigh` effort, subagents on `opus` (Opus 5.6) at `xhigh` effort unless you ask for another model or effort; subagents cannot start their own subagents (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` is `1`) |
+| Model / effort | Claude Code defaults | `opus` (Opus 5.6) main model at `xhigh` effort, subagents on `opus` (Opus 5.6) at `xhigh` effort unless you ask for another model or effort; subagents cannot start their own subagents (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` is `1`); workflows aim for fewer than 50 agents (`workflowSizeGuideline` is `large`) |
 | Output style | `default` | `Compressed` (fewer tokens) |
 | Codex | `gpt-6.3-astra` at `xhigh` effort + basic status line | `gpt-6.3-astra` at `xhigh` effort, `danger-full-access`, no approval prompts, up to 6 concurrent agent threads, MCP server (Playwright) |
 | Hooks (Claude) | skill guard | skill guard + completion sound |

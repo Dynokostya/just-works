@@ -97,6 +97,7 @@
   },
   "awaySummaryEnabled": false,
   "idleCompaction": false,
+  "workflowSizeGuideline": "large",
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "opus",
     "CLAUDE_CODE_SUBAGENT_EFFORT": "xhigh",
